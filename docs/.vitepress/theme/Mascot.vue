@@ -49,6 +49,8 @@ function poke() {
 <style scoped>
 .mascot {
   position: relative;
+  /* sits on top of the install card's border, not under it */
+  z-index: 2;
   display: block;
   width: 150px;
   height: 150px;
@@ -61,10 +63,7 @@ function poke() {
 canvas {
   width: 100%;
   height: 100%;
-  /* the file has a white background: hide it on the cream page */
-  mix-blend-mode: multiply;
 }
-.dark canvas { mix-blend-mode: normal; border-radius: 50%; }
 .mascot.bump { animation: squish 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes squish {
   0% { transform: scale(1, 1); }
