@@ -1,0 +1,14 @@
+{
+  "name": "nativescript-dotlottie-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@lottiefiles/dotlottie-web": "^0.84.0",
+    "vitepress": "^1.6.4"
+  }
+}

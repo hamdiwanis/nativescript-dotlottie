@@ -1,0 +1,39 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" xmlns:lottie="nativescript-dotlottie" navigatingTo="onNavigatingTo" actionBarHidden="true">
+  <ScrollView>
+    <StackLayout paddingBottom="24">
+      <Label text="dotLottie" class="title" />
+      <Label text="Themes, slots and state machines from the LottieFiles players." class="intro" textWrap="true" />
+
+      <StackLayout class="card">
+        <Label text="Themes" class="card-title" />
+        <Label text="Themes come from the .lottie file. The last chip sets one colour slot by hand." class="hint" textWrap="true" />
+        <lottie:DotLottie id="themed" src="~/assets/theming.lottie" loop="true" class="anim" load="onThemedLoad" />
+        <WrapLayout id="themeChips" />
+        <Label id="themeStatus" class="status" textWrap="true" />
+      </StackLayout>
+
+      <StackLayout class="card">
+        <Label text="State machine" class="card-title" />
+        <Label text="Tap a star, or a button below, which sets the rating input." class="hint" textWrap="true" />
+        <lottie:DotLottie id="stars" src="~/assets/star-rating.lottie" stateMachineId="star-rating" class="anim"
+          stateMachineTransition="onStarsTransition" load="onStarsLoad" />
+        <WrapLayout id="ratingChips" />
+        <Label id="starsStatus" class="status" textWrap="true" />
+      </StackLayout>
+
+      <StackLayout class="card">
+        <Label text="Playback" class="card-title" />
+        <Label text="Speed, play mode and pause on the themed animation." class="hint" textWrap="true" />
+        <WrapLayout>
+          <Button text="Pause" class="chip" tap="onPause" />
+          <Button text="Play" class="chip" tap="onPlay" />
+          <Button text="0.5x" class="chip" tap="onSpeed" speed="0.5" />
+          <Button text="1x" class="chip" tap="onSpeed" speed="1" />
+          <Button text="2x" class="chip" tap="onSpeed" speed="2" />
+          <Button text="Bounce" class="chip" tap="onBounce" />
+        </WrapLayout>
+        <Label id="playStatus" class="status" textWrap="true" />
+      </StackLayout>
+    </StackLayout>
+  </ScrollView>
+</Page>

@@ -1,0 +1,766 @@
+/*
+ * nativescript-dotlottie: the logo's look. Cream paper, mint and teal from the dotLottie file
+ * card, NativeScript blue, a yellow pill, black outlines and hard offset shadows.
+ */
+:root {
+  --dl-ink: #0b0b0b;
+  --dl-cream: #fffee6;
+  --dl-mint: #7df9d9;
+  --dl-mint-soft: #d9fff4;
+  --dl-teal: #00977a;
+  --dl-yellow: #ffc82a;
+  --dl-blue: #65adf1;
+  --dl-line: var(--dl-ink);
+  --dl-shadow: var(--dl-ink);
+  --dl-card: #fff;
+
+  /* Guide pages: plain neutral greys */
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f6f6f7;
+  --vp-c-bg-soft: #f1f1f2;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-divider: #e2e2e3;
+  --vp-c-gutter: #e2e2e3;
+
+  --vp-c-brand-1: #007a63;
+  --vp-c-brand-2: #00977a;
+  --vp-c-brand-3: #00b392;
+  --vp-c-brand-soft: rgba(125, 249, 217, 0.35);
+
+  --vp-home-hero-name-color: var(--dl-ink);
+  --vp-home-hero-image-background-image: none;
+
+  --vp-button-brand-bg: var(--dl-yellow);
+  --vp-button-brand-hover-bg: #ffd552;
+  --vp-button-brand-active-bg: #f2b600;
+  --vp-button-brand-text: var(--dl-ink);
+  --vp-button-brand-hover-text: var(--dl-ink);
+  --vp-button-brand-active-text: var(--dl-ink);
+  --vp-button-brand-border: var(--dl-ink);
+  --vp-button-brand-hover-border: var(--dl-ink);
+  --vp-button-brand-active-border: var(--dl-ink);
+  --vp-button-alt-bg: #fff;
+  --vp-button-alt-hover-bg: var(--dl-mint-soft);
+  --vp-button-alt-border: var(--dl-ink);
+  --vp-button-alt-hover-border: var(--dl-ink);
+  --vp-button-alt-text: var(--dl-ink);
+  --vp-button-alt-hover-text: var(--dl-ink);
+
+  --vp-code-color: #006b57;
+  --vp-code-bg: rgba(125, 249, 217, 0.28);
+  --vp-c-tip-1: #007a63;
+  --vp-c-tip-soft: rgba(125, 249, 217, 0.22);
+}
+
+/* The home page keeps the logo's cream paper */
+:root:not(.dark):has(.VPHome) {
+  --vp-c-bg: #fffef5;
+  --vp-c-bg-alt: #fffbe0;
+  --vp-c-bg-soft: #fff9d6;
+  --vp-c-bg-elv: #fffef5;
+  --vp-c-divider: #e8e2bf;
+  --vp-c-gutter: #e8e2bf;
+}
+
+.dark {
+  --dl-line: #e9f7f2;
+  --dl-shadow: var(--dl-mint);
+  --dl-card: #141816;
+
+  --vp-c-bg: #0c0e0d;
+  --vp-c-bg-alt: #101312;
+  --vp-c-bg-soft: #151a18;
+  --vp-c-bg-elv: #151a18;
+  --vp-c-divider: #26302c;
+  --vp-c-gutter: #1b2220;
+
+  --vp-c-brand-1: #7df9d9;
+  --vp-c-brand-2: #4fe8c2;
+  --vp-c-brand-3: #00977a;
+  --vp-c-brand-soft: rgba(125, 249, 217, 0.14);
+
+  --vp-home-hero-name-color: #fffee6;
+
+  --vp-button-alt-bg: #151a18;
+  --vp-button-alt-hover-bg: #1d2421;
+  --vp-button-alt-border: #e9f7f2;
+  --vp-button-alt-hover-border: #e9f7f2;
+  --vp-button-alt-text: #fffee6;
+  --vp-button-alt-hover-text: #fffee6;
+
+  --vp-code-color: #7df9d9;
+  --vp-code-bg: rgba(125, 249, 217, 0.1);
+  --vp-c-tip-1: #7df9d9;
+  --vp-c-tip-soft: rgba(125, 249, 217, 0.08);
+}
+
+/* Paper texture: a faint dot grid behind the home page, like the logo's backdrop. */
+.VPHome {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.07) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+.dark .VPHome {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1.2px);
+}
+
+/* ---------- Hero ---------- */
+
+.VPHero .name {
+  font-size: 22px !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+/* The package name as a sticker, like the "dotLottie" pill in the logo. */
+.VPHero span.name {
+  display: inline-block;
+  padding: 6px 16px 7px;
+  border: 2px solid var(--dl-line);
+  border-radius: 14px;
+  background: var(--dl-cream);
+  color: var(--dl-ink) !important;
+  -webkit-text-fill-color: var(--dl-ink);
+  box-shadow: 0 5px 0 var(--dl-yellow), 0 5px 0 2px var(--dl-line);
+}
+.VPHero .text {
+  font-size: 44px !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  color: var(--vp-c-text-1);
+}
+@media (min-width: 640px) {
+  .VPHero .text { font-size: 58px !important; }
+}
+.VPHero .tagline {
+  color: var(--vp-c-text-2);
+  font-size: 19px !important;
+  line-height: 1.55 !important;
+}
+.VPHero .tagline .source {
+  display: block;
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--vp-c-text-3);
+}
+.VPHero .tagline .source a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Hero layout: the label, headline, quote, source and buttons each get their own room,
+   and the logo is centred against the text. */
+.VPHero .heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+.VPHero .text {
+  max-width: 620px;
+}
+.VPHero .tagline {
+  max-width: 560px;
+  padding-top: 22px !important;
+}
+.VPHero .actions {
+  padding-top: 36px !important;
+  gap: 4px;
+}
+@media (min-width: 960px) {
+  .VPHero.has-image .heading {
+    align-items: flex-start;
+  }
+  .VPHero.has-image .container {
+    align-items: center;
+    gap: 48px;
+  }
+  .VPHome .VPHero {
+    padding-top: calc(var(--vp-nav-height) + 72px) !important;
+    padding-bottom: 104px !important;
+  }
+}
+@media (max-width: 959px) {
+  .VPHome .VPHero {
+    padding-bottom: 64px !important;
+  }
+  .VPHero .tagline {
+    margin-inline: auto;
+  }
+}
+
+/* Highlighter marks on the three things a .lottie file holds, in the logo's colours */
+.VPHero .tagline mark.hl {
+  color: var(--dl-ink);
+  padding: 1px 6px;
+  border-radius: 6px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.VPHero .tagline .hl-mint { background: var(--dl-mint); }
+.VPHero .tagline .hl-yellow { background: var(--dl-yellow); }
+.VPHero .tagline .hl-blue { background: var(--dl-blue); }
+
+/* Hero entrance */
+.VPHero .name, .VPHero .text, .VPHero .tagline, .VPHero .actions, .VPHero .image {
+  animation: dl-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.VPHero .text { animation-delay: 0.08s; }
+.VPHero .tagline { animation-delay: 0.16s; }
+.VPHero .actions { animation-delay: 0.24s; }
+.VPHero .image { animation-delay: 0.1s; }
+@keyframes dl-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Buttons: outlined pills with a hard shadow that press in ---------- */
+
+.VPButton.medium,
+.VPButton.big {
+  border-width: 2px !important;
+  font-weight: 700 !important;
+  box-shadow: 4px 4px 0 var(--dl-shadow);
+  transition: transform 0.12s, box-shadow 0.12s, background-color 0.2s !important;
+}
+.VPButton.medium:hover,
+.VPButton.big:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--dl-shadow);
+}
+.VPButton.medium:active,
+.VPButton.big:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--dl-shadow);
+}
+.dark .VPButton.brand {
+  border-color: var(--dl-yellow) !important;
+}
+
+/* ---------- Feature cards ---------- */
+
+.VPFeature {
+  border: 2px solid var(--dl-line) !important;
+  border-radius: 18px !important;
+  background: var(--dl-card) !important;
+  box-shadow: 6px 6px 0 var(--dl-shadow);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.VPFeature:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--dl-shadow);
+}
+.VPFeature .title {
+  font-weight: 700;
+}
+.VPFeature .link-text {
+  color: var(--vp-c-brand-1) !important;
+  font-weight: 700;
+}
+
+/* ---------- Home sections ---------- */
+
+.dl-home {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 0 24px 96px;
+}
+@media (min-width: 640px) {
+  .dl-home { padding: 0 48px 96px; }
+}
+@media (min-width: 960px) {
+  .dl-home { padding: 0 64px 96px; }
+}
+.dl-home h2 {
+  border-top: none !important;
+  margin-top: 88px !important;
+  padding-top: 0 !important;
+  font-size: 32px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+/* A yellow highlighter stroke under each section title */
+.dl-home h2::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 8px;
+  margin: 12px auto 0;
+  border-radius: 8px;
+  background: var(--dl-yellow);
+  border: 2px solid var(--dl-line);
+}
+.dl-home .dl-lead {
+  max-width: 720px;
+  margin: 16px auto 36px !important;
+  text-align: center;
+  color: var(--vp-c-text-2);
+  font-size: 17px;
+}
+.dl-note {
+  max-width: 720px;
+  margin: 28px auto 0 !important;
+  text-align: center;
+  color: var(--vp-c-text-3);
+  font-size: 13.5px;
+}
+
+/* Steps */
+.dl-steps {
+  display: grid;
+  gap: 18px;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.dl-step {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 18px;
+  align-items: start;
+  border: 2px solid var(--dl-line);
+  border-radius: 18px;
+  padding: 20px 24px;
+  background: var(--dl-card);
+  box-shadow: 6px 6px 0 var(--dl-shadow);
+}
+.dl-step > * { grid-column: 2; }
+.dl-step .n {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--dl-line);
+  border-radius: 50%;
+  background: var(--dl-yellow);
+  color: var(--dl-ink);
+  font-weight: 800;
+  font-size: 16px;
+}
+.dl-step:nth-child(2) .n { background: var(--dl-mint); }
+.dl-step:nth-child(3) .n { background: var(--dl-blue); }
+.dl-step h3 {
+  margin: 6px 0 4px !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+.dl-step div[class*='language-'] {
+  margin: 12px 0 0 !important;
+  border-radius: 10px !important;
+  border: 2px solid var(--dl-line);
+}
+.dl-step div[class*='language-'] > span.lang {
+  display: none;
+}
+
+/* Comparison */
+.dl-compare {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: 1fr;
+  max-width: 900px;
+  margin: 0 auto;
+}
+@media (min-width: 768px) {
+  .dl-compare { grid-template-columns: 1fr 1fr; }
+}
+.dl-compare > div {
+  border: 2px solid var(--dl-line);
+  border-radius: 18px;
+  padding: 24px 26px;
+  background: var(--dl-card);
+  box-shadow: 6px 6px 0 var(--vp-c-divider);
+}
+.dl-compare > div.hot {
+  background: var(--dl-mint-soft);
+  box-shadow: 6px 6px 0 var(--dl-shadow);
+}
+.dark .dl-compare > div.hot {
+  background: #10231e;
+}
+.dl-compare h3 {
+  margin: 0 0 12px !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+.dl-compare ul {
+  margin: 0 !important;
+  padding-left: 1.1em !important;
+}
+.dl-compare li {
+  margin: 7px 0 !important;
+  font-size: 15px;
+}
+
+/* Scroll reveal (added by the theme) */
+.dl-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--dl-delay, 0ms);
+}
+.dl-reveal.dl-in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .VPHero .name, .VPHero .text, .VPHero .tagline, .VPHero .actions, .VPHero .image {
+    animation: none !important;
+  }
+  .dl-reveal { opacity: 1; transform: none; }
+  .VPButton, .VPFeature { transition: none !important; }
+}
+
+/* ---------- Doc pages ---------- */
+
+.VPNavBar:not(.has-sidebar) .container {
+  max-width: 1152px;
+}
+.VPNavBar .title {
+  font-weight: 800;
+}
+.vp-doc h1 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.vp-doc h2 {
+  font-weight: 800;
+}
+.vp-doc a {
+  text-underline-offset: 3px;
+}
+.vp-doc table {
+  display: table;
+  width: 100%;
+  font-size: 14.5px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 2px solid var(--dl-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.vp-doc th {
+  background: var(--dl-mint-soft);
+  color: var(--vp-c-text-1);
+}
+.dark .vp-doc th {
+  background: #10231e;
+}
+.vp-doc tr:nth-child(2n) {
+  background: transparent;
+}
+.vp-doc th,
+.vp-doc td {
+  border: none;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.vp-doc tr:last-child td {
+  border-bottom: none;
+}
+.vp-doc td:first-child { white-space: nowrap; }
+
+.vp-doc div[class*='language-'] {
+  border-radius: 12px;
+}
+.vp-doc .custom-block {
+  border: 2px solid var(--dl-line);
+  border-radius: 14px;
+}
+
+/* ======================================================================
+   Motion: this is an animation library, so the site moves a little too.
+   Everything below is switched off for prefers-reduced-motion.
+   ====================================================================== */
+
+/* The three highlights sweep in one after another, like a marker pen */
+.VPHero .tagline mark.hl {
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  background-color: transparent !important;
+  animation: dl-mark 0.6s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+.VPHero .tagline .hl-mint { background-image: linear-gradient(var(--dl-mint), var(--dl-mint)); animation-delay: 0.55s; }
+.VPHero .tagline .hl-yellow { background-image: linear-gradient(var(--dl-yellow), var(--dl-yellow)); animation-delay: 0.85s; }
+.VPHero .tagline .hl-blue { background-image: linear-gradient(var(--dl-blue), var(--dl-blue)); animation-delay: 1.15s; }
+@keyframes dl-mark {
+  to { background-size: 100% 100%; }
+}
+
+/* The package-name sticker drops in with a little wobble */
+.VPHero span.name {
+  animation: dl-sticker 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) both !important;
+  transform-origin: 10% 100%;
+}
+.VPHero span.name:hover {
+  animation: dl-wiggle 0.5s ease-in-out !important;
+}
+@keyframes dl-sticker {
+  from { opacity: 0; transform: translateY(-18px) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dl-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-4deg); }
+  75% { transform: rotate(3deg); }
+}
+
+/* The brand button's shine */
+.VPButton.brand {
+  position: relative;
+  overflow: hidden;
+}
+.VPButton.brand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: dl-shine 4.5s ease-in-out 1.8s infinite;
+  pointer-events: none;
+}
+@keyframes dl-shine {
+  0%, 70% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+.VPFeature .link-text-icon {
+  transition: transform 0.2s;
+}
+.VPFeature:hover .link-text-icon {
+  transform: translateX(4px);
+}
+
+/* Section titles: the yellow stroke draws in once the title is on screen */
+.dl-home h2.dl-reveal::after {
+  width: 0;
+  transition: width 0.6s cubic-bezier(0.6, 0, 0.3, 1) 0.25s;
+}
+.dl-home h2.dl-reveal.dl-in::after {
+  width: 64px;
+}
+
+/* Step numbers pop in after their card */
+.dl-step.dl-reveal .n {
+  transform: scale(0);
+  transition: transform 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--dl-delay, 0ms) + 250ms);
+}
+.dl-step.dl-reveal.dl-in .n {
+  transform: none;
+}
+.dl-step:hover .n {
+  animation: dl-hop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* Cards lift with their shadow */
+.dl-step, .dl-compare > div, .live-demo .card {
+  transition-property: opacity, transform, box-shadow;
+}
+.dl-step:hover, .dl-compare > div.hot:hover {
+  box-shadow: 9px 9px 0 var(--dl-shadow);
+}
+
+/* The comparison's ticks appear one by one */
+.dl-compare > div.hot.dl-reveal li {
+  opacity: 0;
+  transform: translateX(-10px);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.dl-compare > div.hot.dl-reveal.dl-in li { opacity: 1; transform: none; }
+.dl-compare > div.hot li:nth-child(1) { transition-delay: 0.3s; }
+.dl-compare > div.hot li:nth-child(2) { transition-delay: 0.42s; }
+.dl-compare > div.hot li:nth-child(3) { transition-delay: 0.54s; }
+.dl-compare > div.hot li:nth-child(4) { transition-delay: 0.66s; }
+
+/* Doc pages: content slides up on each page change; sidebar links nudge on hover */
+.VPDoc .content-container {
+  animation: dl-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.VPSidebarItem .link .text {
+  transition: transform 0.18s, color 0.25s;
+}
+.VPSidebarItem .link:hover .text {
+  transform: translateX(3px);
+}
+.vp-doc h1::after {
+  content: '';
+  display: block;
+  height: 6px;
+  margin-top: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--dl-mint) 0 33%, var(--dl-yellow) 33% 66%, var(--dl-blue) 66%);
+  border: 2px solid var(--dl-line);
+  width: 96px;
+  animation: dl-grow 0.7s cubic-bezier(0.6, 0, 0.3, 1) 0.2s both;
+}
+@keyframes dl-grow {
+  from { width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .VPHero .tagline mark.hl { animation: none; background-size: 100% 100%; }
+  .VPHero span.name, .VPHero span.name:hover { animation: none !important; }
+  .VPButton.brand::after { display: none; }
+  .dl-step:hover .n { animation: none; }
+  .dl-step.dl-reveal .n, .dl-compare > div.hot.dl-reveal li { transform: none; opacity: 1; transition: none; }
+  .dl-home h2.dl-reveal::after { width: 64px; transition: none; }
+  .VPDoc .content-container, .vp-doc h1::after { animation: none; }
+}
+
+/* ---------- Feature illustrations: each one loops gently, and faster on hover ---------- */
+
+.VPFeature .icon {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 14px;
+  border: none;
+  border-radius: 0;
+  background: none !important;
+}
+.VPFeature .icon svg.ill {
+  width: 72px;
+  height: 72px;
+  overflow: visible;
+}
+.ill * { transform-box: fill-box; }
+.ill .k { stroke: var(--dl-line); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.ill path.k:not([class*='f']) { fill: none; }
+.ill .thick { stroke-width: 4.5; }
+.ill .fm { fill: var(--dl-mint); }
+.ill .fy { fill: var(--dl-yellow); }
+.ill .fb { fill: var(--dl-blue); }
+.ill .fw { fill: var(--dl-card); }
+.ill .track { fill: var(--vp-c-bg-soft); }
+.VPFeature { --dl-speed: 1; }
+.VPFeature:hover { --dl-speed: 0.45; }
+
+/* Themes: the swatches fan open and closed */
+.ill-themes .sw { transform-origin: 50% 82%; animation: dl-fan calc(3.2s * var(--dl-speed)) ease-in-out infinite; }
+.ill-themes .sw1 { --a: -26deg; }
+.ill-themes .sw2 { --a: 0deg; }
+.ill-themes .sw3 { --a: 26deg; }
+@keyframes dl-fan {
+  0%, 100% { transform: rotate(calc(var(--a) * 0.25)); }
+  50% { transform: rotate(var(--a)); }
+}
+
+/* Slots: each value fills its slot in turn */
+.ill-slots .bar { transform-origin: 0 50%; animation: dl-fill calc(3.6s * var(--dl-speed)) cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+.ill-slots .b2 { animation-delay: calc(0.3s * var(--dl-speed)); }
+.ill-slots .b3 { animation-delay: calc(0.6s * var(--dl-speed)); }
+@keyframes dl-fill {
+  0%, 8% { transform: scaleX(0); }
+  40%, 80% { transform: scaleX(1); }
+  100% { transform: scaleX(0); }
+}
+
+/* State machines: the active state moves from node to node */
+.ill-states .node { transform-origin: center; animation: dl-state calc(2.7s * var(--dl-speed)) ease-in-out infinite; }
+.ill-states .n2 { animation-delay: calc(0.9s * var(--dl-speed)); }
+.ill-states .n3 { animation-delay: calc(1.8s * var(--dl-speed)); }
+.ill-states .edge { stroke-dasharray: 4 5; animation: dl-flow calc(1.2s * var(--dl-speed)) linear infinite; }
+@keyframes dl-state {
+  0%, 40%, 100% { transform: scale(1); }
+  15% { transform: scale(1.3); }
+}
+@keyframes dl-flow {
+  to { stroke-dashoffset: -18; }
+}
+
+/* Playback: the play button beats and the progress bar runs */
+.ill-play .tri { transform-origin: center; animation: dl-beat calc(1.4s * var(--dl-speed)) ease-in-out infinite; }
+.ill-play .prog { transform-origin: 0 50%; animation: dl-progress calc(3s * var(--dl-speed)) linear infinite; }
+@keyframes dl-beat {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.22); }
+  55% { transform: scale(0.95); }
+}
+@keyframes dl-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* The official players: both phones play the same file, fed by one core that pulses */
+.ill-players .file { animation: dl-bob calc(1.6s * var(--dl-speed)) ease-in-out infinite; }
+.ill-players .core { transform-origin: center; animation: dl-beat calc(1.6s * var(--dl-speed)) ease-in-out infinite; }
+.ill-players .wire { stroke-dasharray: 3 4; animation: dl-flow calc(1.2s * var(--dl-speed)) linear infinite reverse; }
+@keyframes dl-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Familiar API: the brackets open and close around the slash */
+.ill-api .l { animation: dl-open-l calc(2.4s * var(--dl-speed)) cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+.ill-api .r { animation: dl-open-r calc(2.4s * var(--dl-speed)) cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+.ill-api .slash { stroke: var(--dl-teal); transform-origin: center; animation: dl-tilt calc(2.4s * var(--dl-speed)) ease-in-out infinite; }
+.dark .ill-api .slash { stroke: var(--dl-mint); }
+.ill-api .l, .ill-api .r { stroke: var(--dl-blue); }
+@keyframes dl-open-l { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-5px); } }
+@keyframes dl-open-r { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@keyframes dl-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(12deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ill * { animation: none !important; }
+}
+
+/* ---------- Top bar: no title, and a wide search centred in the bar ---------- */
+@media (min-width: 768px) {
+  .VPNavBarSearch { flex-grow: 1; justify-content: center; padding-left: 0 !important; }
+  .VPNavBarSearch > div { flex: 1; max-width: 440px; }
+  .VPNavBarSearch .DocSearch-Button {
+    width: 100% !important;
+    height: 40px;
+    margin: 0 !important;
+    padding: 0 10px 0 14px !important;
+    justify-content: flex-start !important;
+    border: 2px solid var(--dl-line) !important;
+    border-radius: 12px !important;
+    background: var(--dl-card) !important;
+    box-shadow: 3px 3px 0 var(--dl-shadow);
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .VPNavBarSearch .DocSearch-Button:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--dl-shadow);
+  }
+  .VPNavBarSearch .DocSearch-Button-Placeholder { display: inline-block !important; font-size: 14px; }
+  .VPNavBarSearch .DocSearch-Button-Keys { margin-left: auto !important; }
+  .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Key {
+    border: 1.5px solid var(--vp-c-divider) !important;
+    border-radius: 6px;
+  }
+}
+/* The home page shows the name in the hero, so the bar has no title there, and a narrower
+   search sits on the left, in line with the hero text. Other pages keep the title. */
+.VPNavBar.home .VPNavBarTitle { display: none; }
+@media (min-width: 768px) {
+  .VPNavBar.home .VPNavBarSearch { flex-grow: 1; justify-content: flex-start; }
+  .VPNavBar.home .VPNavBarSearch > div { flex: 0 1 280px; }
+}
+@media (min-width: 960px) {
+  /* the same side padding as the hero, so the search lines up with its text */
+  .VPNavBar.home .wrapper { padding: 0 64px !important; }
+}
+
+/* Guide pages: the search is a plain input on the left, in line with the page's local nav */
+@media (min-width: 768px) {
+  .VPNavBar:not(.home) .VPNavBarSearch { justify-content: flex-start !important; padding-left: 32px !important; }
+  .VPNavBar:not(.home) .VPNavBarSearch > div { max-width: 360px; }
+  .VPNavBar:not(.home) .VPNavBarSearch .DocSearch-Button {
+    border: 1px solid var(--vp-c-divider) !important;
+    border-radius: 8px !important;
+    background: var(--vp-c-bg) !important;
+    box-shadow: none !important;
+    transition: border-color 0.2s !important;
+  }
+  .VPNavBar:not(.home) .VPNavBarSearch .DocSearch-Button:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    border-color: var(--vp-c-brand-2) !important;
+  }
+}

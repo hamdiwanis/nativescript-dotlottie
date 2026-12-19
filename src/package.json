@@ -1,0 +1,37 @@
+{
+  "name": "nativescript-dotlottie",
+  "version": "0.1.0",
+  "description": "dotLottie and Lottie animations for NativeScript, with themes, slots and state machines. Wraps the official LottieFiles dotlottie-android and dotlottie-ios players.",
+  "main": "index",
+  "types": "index.d.ts",
+  "nativescript": {
+    "platforms": {
+      "android": "8.0.0",
+      "ios": "8.0.0"
+    }
+  },
+  "peerDependencies": {
+    "@nativescript/core": ">=8.0.0"
+  },
+  "keywords": [
+    "NativeScript",
+    "Android",
+    "iOS",
+    "lottie",
+    "dotlottie",
+    "animation",
+    "theming",
+    "slots",
+    "state machine",
+    "thorvg"
+  ],
+  "author": "Hamdi Wanis <hamdiwanis@hotmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hamdiwanis/nativescript-dotlottie.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hamdiwanis/nativescript-dotlottie/issues"
+  },
+  "license": "Apache-2.0"
+}

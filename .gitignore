@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.tgz
+*.log
+.DS_Store
+.idea/
+.vscode/
+demo/platforms/
+demo/hooks/
+demo/.ns-build-*
+docs/.vitepress/cache/
+docs/.vitepress/dist/

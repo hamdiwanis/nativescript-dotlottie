@@ -1,0 +1,52 @@
+Page {
+  background-color: #f6f5fb;
+  color: #1b1f27;
+  font-size: 15;
+}
+.title {
+  font-size: 26;
+  font-weight: bold;
+  margin: 8 20 4 20;
+}
+.intro {
+  margin: 0 20 12 20;
+  color: #5b6070;
+}
+.card {
+  margin: 8 16;
+  padding: 16;
+  border-radius: 16;
+  background-color: #ffffff;
+}
+.card-title {
+  font-size: 18;
+  font-weight: bold;
+}
+.hint {
+  color: #5b6070;
+  font-size: 13;
+  margin-top: 2;
+}
+.anim {
+  height: 220;
+  margin: 8 0;
+}
+.chip {
+  margin: 4 8 4 0;
+  padding: 8 14;
+  border-radius: 18;
+  background-color: #ece9fb;
+  color: #3b2a8c;
+  font-size: 14;
+  text-transform: none;
+}
+.chip.active {
+  background-color: #5b3fd6;
+  color: #ffffff;
+}
+.status {
+  font-family: monospace;
+  font-size: 12;
+  color: #3b2a8c;
+  margin-top: 6;
+}

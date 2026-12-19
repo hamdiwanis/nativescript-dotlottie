@@ -1,0 +1,8 @@
+repositories {
+    maven { url "https://jitpack.io" }
+}
+
+dependencies {
+    def dotLottieVersion = project.hasProperty("dotLottieAndroidVersion") ? project.dotLottieAndroidVersion : "0.18.1"
+    implementation "com.github.LottieFiles:dotlottie-android:$dotLottieVersion"
+}
