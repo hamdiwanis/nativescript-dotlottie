@@ -26,6 +26,7 @@
     "thorvg"
   ],
   "author": "Hamdi Wanis <hamdiwanis@hotmail.com>",
+  "homepage": "https://hamdiwanis.github.io/nativescript-dotlottie/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hamdiwanis/nativescript-dotlottie.git"
