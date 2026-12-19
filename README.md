@@ -75,14 +75,19 @@ stars.stateMachineSetNumericInput('rating', 4);
 stars.on('stateMachineTransition', (args: any) => console.log(args.previousState, '→', args.newState));
 ```
 
-For Angular, register the element:
+### Angular, Vue, React, Svelte and Solid
 
-```ts
-import { registerElement } from '@nativescript/angular';
-registerElement('DotLottie', () => require('nativescript-dotlottie').DotLottie);
-```
+Register the element once with your flavour's function, then use it in templates. Each flavour has a demo app in this repository, tested on iOS.
 
-For Vue, use `registerElement('DotLottie', () => require('nativescript-dotlottie').DotLottie)`.
+| Flavour | Register | Tag | The player from a ref | Demo |
+|---|---|---|---|---|
+| Angular | `registerElement('DotLottie', () => DotLottie)` from `@nativescript/angular` | `<DotLottie>` | `ref.nativeElement` | [demo-angular](demo-angular) |
+| Vue | `registerElement('DotLottie', () => DotLottie)` from `nativescript-vue` | `<DotLottie>` | `ref.value.nativeView` | [demo-vue](demo-vue) |
+| React | `registerElement('dotLottie', () => DotLottie)` from `react-nativescript` | `<dotLottie>` | `ref.current.nativeView` | [demo-react](demo-react) |
+| Svelte | `registerNativeViewElement('dotLottie', () => DotLottie)` from `@nativescript-community/svelte-native/dom` | `<dotLottie>` | `element.nativeView` | [demo-svelte](demo-svelte) |
+| Solid | `registerElement('dotlottie', DotLottie)` from `dominative` (lowercase name) | `<dotlottie>` | the ref itself | [demo-solid](demo-solid) |
+
+In Angular templates, pass events as `$any($event)`. The [framework guide](https://hamdiwanis.github.io/nativescript-dotlottie/guide/frameworks) has full examples and the TypeScript declarations for React and Solid.
 
 ### Sources
 

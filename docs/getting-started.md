@@ -72,4 +72,4 @@ Browse [free Lottie animations](https://lottiefiles.com/free-animations) on Lott
 
 - [Sources](/guide/sources): files, URLs, native resources and JSON.
 - [Themes](/guide/themes), [Slots](/guide/slots) and [State machines](/guide/state-machines).
-- [Angular, Vue and others](/guide/frameworks).
+- [Angular, Vue, React, Svelte, Solid](/guide/frameworks).

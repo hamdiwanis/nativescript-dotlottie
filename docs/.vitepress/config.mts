@@ -43,7 +43,7 @@ export default defineConfig({
         text: 'Getting started',
         items: [
           { text: 'Getting started', link: '/getting-started' },
-          { text: 'Angular, Vue and others', link: '/guide/frameworks' },
+          { text: 'Angular, Vue, React, Svelte, Solid', link: '/guide/frameworks' },
           { text: 'Sources', link: '/guide/sources' },
         ],
       },

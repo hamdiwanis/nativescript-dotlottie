@@ -1,0 +1,18 @@
+<ActionBar title="Angular + dotLottie"></ActionBar>
+
+<ScrollView>
+  <StackLayout padding="16">
+    <DotLottie #themed src="~/assets/theming.lottie" [loop]="true" height="220" (load)="onThemedLoad($any($event))"></DotLottie>
+    <WrapLayout>
+      @for (id of themes(); track id) {
+        <Button [text]="id" (tap)="setTheme(id)"></Button>
+      }
+    </WrapLayout>
+    <Label [text]="'themes: ' + themes().length + '   active: ' + activeTheme()"></Label>
+
+    <DotLottie #stars src="~/assets/star-rating.lottie" stateMachineId="star-rating" height="140"
+      (stateMachineTransition)="onTransition($any($event))"></DotLottie>
+    <Button text="Rate 4" (tap)="rate(4)"></Button>
+    <Label [text]="'transition: ' + transition()"></Label>
+  </StackLayout>
+</ScrollView>
