@@ -72,3 +72,11 @@ This project follows the [Code of Conduct](https://github.com/hamdiwanis/natives
 ## License
 
 By contributing, you agree that your contributions are licensed under the [Apache License 2.0](https://github.com/hamdiwanis/nativescript-dotlottie/blob/master/LICENSE).
+
+## Releasing
+
+1. Bump `version` in `src/package.json` and add the entry to `CHANGELOG.md`.
+2. Merge to `master`.
+3. Create a GitHub release tagged `v<version>` (for example `v0.2.0`).
+
+The `release` workflow then builds and publishes to npm through trusted publishing: no npm token is stored anywhere, and npm adds a provenance statement. Versions with a pre-release suffix (`0.2.0-rc.1`) go to the `next` tag.
