@@ -105,23 +105,25 @@ stars.stateMachineSetNumericInput('rating', 4);
 
 ## Why not the Lottie plugin you already use?
 
-<p class="dl-lead">The Airbnb Lottie libraries can open a .lottie file. They can't use what makes it more than a zip.</p>
+<p class="dl-lead">ui-lottie is built on the Airbnb Lottie libraries. They were made for Lottie JSON, and support only part of the dotLottie format.</p>
 
 <div class="dl-compare">
 <div>
 
-### Airbnb Lottie (ui-lottie and others)
+### ui-lottie 6.1.0
 
-- Opens a `.lottie` file and plays its animation
-- No themes: recolouring goes through keypath value providers, written per platform
-- No slots
-- No state machines: interactions are your own code, per platform
+- Plays `.json` and dotLottie v1 files
+- dotLottie v2 files don't play on iOS. On Android, those with themes or state machines usually load empty
+- No choice of animation when a file has several
+- No themes or slots: you recolour layer by layer, by keypath
+- No state machines: interactions are your own code
 
 </div>
 <div class="hot">
 
 ### nativescript-dotlottie
 
+- Plays `.json`, dotLottie v1 and v2 files
 - Any animation in the file, by ID
 - Themes from the file, switched with one call
 - Every slot type, read and written at runtime

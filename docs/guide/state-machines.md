@@ -23,6 +23,10 @@ player.stateMachineStop();
 
 `stateMachineStatus` (`Running`, `Stopped`, ...) and `stateMachineCurrentState` tell you where it is. `getStateMachine(id)` returns the definition of one in the file.
 
+## Playback options
+
+While a state machine runs, its states decide the loop, speed, mode and segment, not the `loop`, `speed`, `playMode`, `segment` and `marker` you set on the view. If you change one of these while it runs, the change lasts until the next state. When you stop it, your options apply again.
+
 ## Touches
 
 While a state machine runs, touches on the view go to it: pointer down, move, up, and a click for a short tap. Interactions defined in the file work with no code.

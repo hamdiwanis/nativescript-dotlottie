@@ -67,6 +67,17 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     private var themeData: String? = null
     private var slots: String? = null
 
+    /** What the current source was loaded with. */
+    private var loaded = Loaded()
+
+    private data class Loaded(
+        val stateMachineId: String = "",
+        val themeId: String = "",
+        val fit: Fit = Fit.CONTAIN,
+        val alignX: Float = 0.5f,
+        val alignY: Float = 0.5f,
+    )
+
     private val eventListener = object : DotLottieEventListener {
         override fun onLoad() {
             onPlayerLoaded()
@@ -142,7 +153,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
             emit("loadError", JSONObject().put("message", "Cannot read $path: ${e.message}"))
             return
         }
-        load(DotLottieSource.Data(bytes))
+        loadData(bytes)
     }
 
     /** Loads a file from the APK assets folder, e.g. "anim.lottie". */
@@ -152,7 +163,11 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     fun loadJson(json: String) = load(DotLottieSource.Json(json))
 
     /** Loads the bytes of a .lottie (ZIP) or .json file. */
-    fun loadData(data: ByteArray) = load(DotLottieSource.Data(data))
+    fun loadData(data: ByteArray) {
+        // The player reads Data only as a .lottie file, which is a ZIP archive and starts with "PK".
+        val isZip = data.size > 1 && data[0] == 'P'.code.toByte() && data[1] == 'K'.code.toByte()
+        load(if (isZip) DotLottieSource.Data(data) else DotLottieSource.Json(String(data, Charsets.UTF_8)))
+    }
 
     /** Loads the same source again, for example after the options changed. */
     fun reload() {
@@ -161,6 +176,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
 
     private fun load(newSource: DotLottieSource) {
         source = newSource
+        loaded = Loaded(if (machineCanStartFirst()) stateMachineId else "", themeId, fit, alignX, alignY)
         val builder = Config.Builder()
             .source(newSource)
             .autoplay(autoplay)
@@ -171,7 +187,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
             .useFrameInterpolation(useFrameInterpolation)
             .marker(marker)
             .themeId(themeId)
-            .stateMachineId(stateMachineId)
+            .stateMachineId(loaded.stateMachineId)
             .layout(fit, Pair(alignX, alignY))
         player.load(builder.build())
     }
@@ -180,19 +196,27 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
      * Applies what Config cannot carry, once the player exists. The view also rebuilds its player
      * from the original Config when it is attached to a window again, so options changed since
      * the load are applied here too.
+     *
+     * A state machine takes over the loop, speed, mode and segment, so nothing here may set them
+     * once it runs. The player starts it before it draws the first frame when it can.
      */
     private fun onPlayerLoaded() {
         player.removeStateMachineEventListener(stateMachineListener)
         player.addStateMachineEventListener(stateMachineListener)
+        if (!player.stateMachineStatus().isNullOrEmpty()) {
+            if (machineCanStartFirst() && loaded.stateMachineId == stateMachineId && loaded.themeId == themeId) {
+                if (loaded.fit != fit || loaded.alignX != alignX || loaded.alignY != alignY) {
+                    keepStateSettings()
+                    player.setLayout(fit, Pair(alignX, alignY))
+                }
+                return
+            }
+            if (isStateMachineRunning()) player.stateMachineStop()
+        }
         if (animationId.isNotEmpty() && animationId != player.activeAnimationId) {
             player.loadAnimation(animationId)
         }
-        player.setLoop(loop)
-        player.setLoopCount(loopCount.coerceAtLeast(0).toUInt())
-        player.setSpeed(speed)
-        player.setPlayMode(modeOf(playMode))
-        player.setUseFrameInterpolation(useFrameInterpolation)
-        player.setLayout(fit, Pair(alignX, alignY))
+        applyPlaybackOptions()
         val data = themeData
         if (data != null) {
             player.setThemeData(data)
@@ -202,12 +226,50 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
             player.resetTheme()
         }
         slots?.let { player.setSlots(it) }
+        if (stateMachineId.isNotEmpty() && player.stateMachineLoad(stateMachineId)) {
+            player.stateMachineStart()
+        }
+    }
+
+    /** These have to be applied to the loaded file, before a state machine starts. */
+    private fun machineCanStartFirst(): Boolean = animationId.isEmpty() && themeData == null && slots == null
+
+    private fun applyPlaybackOptions() {
+        player.setLoop(loop)
+        player.setSpeed(speed)
+        player.setPlayMode(modeOf(playMode))
+        player.setUseFrameInterpolation(useFrameInterpolation)
+        player.setLayout(fit, Pair(alignX, alignY))
+        player.setMarker(marker)
         if (segmentStart >= 0 && segmentEnd > segmentStart) {
             player.setSegment(segmentStart, segmentEnd)
         }
-        if (stateMachineId.isNotEmpty() && player.stateMachineStatus() != "Running") {
-            if (player.stateMachineLoad(stateMachineId)) player.stateMachineStart()
-        }
+        // Last, because the setters above reset it to the value from the load.
+        player.setLoopCount(loopCount.coerceAtLeast(0).toUInt())
+    }
+
+    private fun isStateMachineRunning(): Boolean =
+        player.stateMachineStatus().let { it == "Running" || it == "Tweening" }
+
+    /**
+     * Every setter of the player sends all of its stored options, not just the one that changed.
+     * While a state machine runs, that would undo what the current state has set. This stores the
+     * values in use first, so a setter called after it changes one thing only.
+     */
+    private fun keepStateSettings() {
+        if (!isStateMachineRunning()) return
+        val stateLoop = player.loop
+        val stateSpeed = player.speed
+        val stateMode = player.playMode
+        val stateInterpolation = player.useFrameInterpolation
+        val stateSegment = player.segment
+        val stateMarker = player.marker
+        player.setLoop(stateLoop)
+        player.setSpeed(stateSpeed)
+        player.setPlayMode(stateMode)
+        player.setUseFrameInterpolation(stateInterpolation)
+        if (segmentStart >= 0) player.setSegment(stateSegment.first, stateSegment.second)
+        player.setMarker(stateMarker)
     }
 
     private fun modeOf(value: Int): Mode = when (value) {
@@ -250,37 +312,44 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
 
     fun setLoop(value: Boolean) {
         loop = value
+        keepStateSettings()
         player.setLoop(value)
     }
 
     fun setLoopCount(value: Int) {
         loopCount = value
+        keepStateSettings()
         player.setLoopCount(value.coerceAtLeast(0).toUInt())
     }
 
     fun setSpeed(value: Float) {
         speed = value
+        keepStateSettings()
         player.setSpeed(value)
     }
 
     /** 0 forward, 1 reverse, 2 bounce, 3 reverse bounce. */
     fun setPlayMode(value: Int) {
         playMode = value
+        keepStateSettings()
         player.setPlayMode(modeOf(value))
     }
 
     fun setUseFrameInterpolation(value: Boolean) {
         useFrameInterpolation = value
+        keepStateSettings()
         player.setUseFrameInterpolation(value)
     }
 
     fun setSegment(start: Float, end: Float) {
+        keepStateSettings()
         segmentStart = start
         segmentEnd = end
         player.setSegment(start, end)
     }
 
     fun resetSegment() {
+        keepStateSettings()
         segmentStart = -1f
         segmentEnd = -1f
         if (player.isLoaded) player.setSegment(0f, player.totalFrames)
@@ -289,6 +358,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     fun setMarker(value: String) {
         marker = value
         if (player.isLoaded) {
+            keepStateSettings()
             if (value.isEmpty()) player.setSegment(0f, player.totalFrames) else player.setMarker(value)
         }
     }
@@ -298,6 +368,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         fit = fitOf(fitName)
         alignX = x
         alignY = y
+        keepStateSettings()
         player.setLayout(fit, Pair(x, y))
     }
 
@@ -384,17 +455,21 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     fun setStateMachineId(id: String) {
         stateMachineId = id
         if (!player.isLoaded) return
-        if (id.isEmpty()) {
-            player.stateMachineStop()
-        } else if (player.stateMachineLoad(id)) {
-            player.stateMachineStart()
-        }
+        // Stop the old one first: a state machine keeps the options it finds, to put them back later.
+        stateMachineStop()
+        if (id.isNotEmpty() && player.stateMachineLoad(id)) player.stateMachineStart()
     }
 
     fun stateMachineLoad(id: String): Boolean = player.stateMachineLoad(id)
     fun stateMachineLoadData(json: String): Boolean = player.stateMachineLoadData(json)
     fun stateMachineStart(): Boolean = player.stateMachineStart()
-    fun stateMachineStop(): Boolean = player.stateMachineStop()
+    fun stateMachineStop(): Boolean {
+        if (!isStateMachineRunning()) return false
+        val stopped = player.stateMachineStop()
+        // The options may have changed while it ran.
+        applyPlaybackOptions()
+        return stopped
+    }
     fun stateMachineFire(event: String) = player.stateMachineFireEvent(event)
     fun stateMachineSetNumericInput(key: String, value: Float): Boolean = player.stateMachineSetNumericInput(key, value)
     fun stateMachineSetStringInput(key: String, value: String): Boolean = player.stateMachineSetStringInput(key, value)

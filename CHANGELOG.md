@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.1
+
+Fixes:
+
+- Android: a local Lottie `.json` file draws again. It showed nothing, with no error.
+- Android: a state machine started with `stateMachineId` plays the segment of its state. It played the whole animation.
+- The `loop` property no longer replaces the loop setting of a state. A state that loops kept still with `loop="false"`, and one that plays once never completed with `loop="true"`.
+- Android: changing one option, such as `fit`, while a state machine runs no longer resets what its state has set.
+- When a state machine is stopped, the view goes back to its own loop, speed, mode, segment and marker, with any changes made in the meantime.
+- iOS: touches reach a state machine that was started with `stateMachineLoad()` and `stateMachineStart()`.
+
+Docs:
+
+- The comparison with ui-lottie says which dotLottie versions it plays on each platform.
+
 ## 0.1.0
 
 First release.

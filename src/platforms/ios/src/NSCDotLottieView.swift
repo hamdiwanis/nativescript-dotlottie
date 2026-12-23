@@ -144,7 +144,7 @@ public class NSCDotLottieView: UIView {
 
     // State machines react to pointer events, given in the player's pixels.
     private func post(_ make: (Float, Float) -> Event, _ touches: Set<UITouch>) {
-        guard let animation = animation, !stateMachineId.isEmpty, let touch = touches.first else { return }
+        guard let animation = animation, animation.isStateMachineRunning(), let touch = touches.first else { return }
         let point = touch.location(in: self)
         let scale = window?.screen.scale ?? UIScreen.main.scale
         animation.stateMachinePostEvent(make(Float(point.x * scale), Float(point.y * scale)))
@@ -196,11 +196,30 @@ public class NSCDotLottieView: UIView {
 
     /// The player does not apply every AnimationConfig field to a .lottie file (loop, for
     /// one, is lost), so every option is set again once it has loaded, as on Android.
+    ///
+    /// The state machine starts last. From then on its states set the loop, speed, mode and segment,
+    /// and it goes back to the options it found when it stops.
     fileprivate func playerDidLoad() {
         guard let animation = animation else { return }
         if !animationId.isEmpty && animation.activeAnimationId() != animationId {
             try? animation.loadAnimationById(animationId)
         }
+        applyPlaybackOptions()
+        if let themeData = themeData {
+            _ = animation.setThemeData(themeData)
+        } else if !themeId.isEmpty {
+            _ = animation.setTheme(themeId)
+        }
+        if let slots = slots {
+            _ = animation.setSlots(slots)
+        }
+        if !stateMachineId.isEmpty && animation.stateMachineLoad(id: stateMachineId) {
+            _ = animation.stateMachineStart()
+        }
+    }
+
+    private func applyPlaybackOptions() {
+        guard let animation = animation else { return }
         animation.setLoop(loop: loop)
         animation.setLoopCount(loopCount)
         animation.setSpeed(speed: speed)
@@ -212,19 +231,6 @@ public class NSCDotLottieView: UIView {
         }
         if !marker.isEmpty {
             animation.setMarker(marker: marker)
-        }
-        if let themeData = themeData {
-            _ = animation.setThemeData(themeData)
-        } else if !themeId.isEmpty {
-            _ = animation.setTheme(themeId)
-        }
-        if let slots = slots {
-            _ = animation.setSlots(slots)
-        }
-        if !stateMachineId.isEmpty && !animation.isStateMachineRunning() {
-            if animation.stateMachineLoad(id: stateMachineId) {
-                _ = animation.stateMachineStart()
-            }
         }
     }
 
@@ -292,7 +298,6 @@ public class NSCDotLottieView: UIView {
         config.layout = Layout(fit: layoutFit, alignX: alignX, alignY: alignY)
         config.marker = marker
         config.themeId = themeId
-        config.stateMachineId = stateMachineId
         config.animationId = animationId
 
         guard let animation = make(config) else {
@@ -598,9 +603,12 @@ public class NSCDotLottieView: UIView {
     public func setStateMachineId(_ id: String) {
         stateMachineId = id
         guard let animation = animation, animation.isLoaded() else { return }
-        if id.isEmpty {
+        // Stop the old one first: a state machine keeps the options it finds, to put them back later.
+        if animation.isStateMachineRunning() {
             _ = animation.stateMachineStop()
-        } else if animation.stateMachineLoad(id: id) {
+            applyPlaybackOptions()
+        }
+        if !id.isEmpty && animation.stateMachineLoad(id: id) {
             _ = animation.stateMachineStart()
         }
     }
@@ -625,7 +633,11 @@ public class NSCDotLottieView: UIView {
     @objc public func stateMachineStop() -> Bool {
         guard let animation = animation else { return false }
         let stopped = animation.stateMachineStop()
-        if stopped { emit("stateMachineStop") }
+        if stopped {
+            // The options may have changed while it ran.
+            applyPlaybackOptions()
+            emit("stateMachineStop")
+        }
         return stopped
     }
 

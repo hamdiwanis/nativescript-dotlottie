@@ -29,7 +29,7 @@ Lottie & dotLottie component for NativeScript ([iOS](https://github.com/LottieFi
 
 The plugin wraps the official LottieFiles players, [dotlottie-android](https://github.com/LottieFiles/dotlottie-android) and [dotlottie-ios](https://github.com/LottieFiles/dotlottie-ios). Both run on [dotLottie-rs](https://github.com/LottieFiles/dotlottie-rs) and the ThorVG renderer. Its API follows [`@lottiefiles/dotlottie-react-native`](https://github.com/LottieFiles/dotlottie-react-native).
 
-The Airbnb Lottie libraries, and the plugins built on them such as `@nativescript-community/ui-lottie`, can play a `.lottie` file but ignore its themes and state machines. This plugin supports both.
+`@nativescript-community/ui-lottie` is built on the Airbnb Lottie libraries, which have no themes, slots or state machines. As of 6.1.0 it plays `.json` and dotLottie v1 files. dotLottie v2 files don't play on iOS, and on Android those with themes or state machines usually load empty. This plugin plays v2 files and supports all three features.
 
 ## Install
 
