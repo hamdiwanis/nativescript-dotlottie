@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0
+
+New, and a change for files that use these settings:
+
+- The initial theme named in a `.lottie` file (`initialTheme`) is applied when you set no theme. Call `resetTheme()` to show the animation without it.
+- The initial state machine named in a `.lottie` file (`initial.stateMachine`) starts when you set no `stateMachineId`. It doesn't start with `autoplay="false"` or when `animationId` is set.
+- When a state machine moves to another animation in the file, that animation gets its initial theme.
+
+Fixes:
+
+- Android: changing an option such as `speed` or `fit` no longer undoes a theme set after the file loaded.
+- Android: a state machine that moves to another animation no longer starts over when `themeData` is set.
+- iOS: `load` is sent once for a local file. It was sent twice.
+- A theme set while the animation is paused, or with `autoplay="false"`, shows at once.
+- The animation no longer appears without its theme or state for the first frame or two.
+
 ## 0.1.1
 
 Fixes:

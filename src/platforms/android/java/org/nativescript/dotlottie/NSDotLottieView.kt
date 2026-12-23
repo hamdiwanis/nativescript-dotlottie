@@ -29,6 +29,14 @@ import java.io.File
  */
 class NSDotLottieView(context: Context) : FrameLayout(context) {
 
+    private companion object {
+        /**
+         * Every option setter of the player also puts back the theme in Config, which would undo a
+         * theme set after the load, and slots with it. A theme that no file has is ignored instead.
+         */
+        const val KEEP_THEME = "nativescript-dotlottie:keep"
+    }
+
     /** Receives every player and state machine event. The payload is a JSON object, or null. */
     interface Listener {
         fun onEvent(name: String, payload: String?)
@@ -67,16 +75,21 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     private var themeData: String? = null
     private var slots: String? = null
 
-    /** What the current source was loaded with. */
-    private var loaded = Loaded()
+    /** Set when the app asked for no theme or no state machine, so the file's own must not be used. */
+    private var themeCleared = false
+    private var stateMachineCleared = false
 
-    private data class Loaded(
-        val stateMachineId: String = "",
-        val themeId: String = "",
-        val fit: Fit = Fit.CONTAIN,
-        val alignX: Float = 0.5f,
-        val alignY: Float = 0.5f,
-    )
+    /** What the loaded file says to start with, kept because the player parses the manifest on every call. */
+    private var fileDefaults: FileDefaults? = null
+
+    /** themes maps an animation to its initial theme, when it has one. */
+    private class FileDefaults(val themes: Map<String, String>, val stateMachine: String)
+
+    /** Whether the state machine that runs is the file's initial one, started without the app asking. */
+    private var fileStateMachineStarted = false
+
+    /** Whether the options were applied to the current player. Its load event also comes on every change of animation. */
+    private var prepared = false
 
     private val eventListener = object : DotLottieEventListener {
         override fun onLoad() {
@@ -92,7 +105,10 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         override fun onComplete() = emit("complete", null)
         override fun onFreeze() = emit("freeze", null)
         override fun onUnFreeze() = emit("unfreeze", null)
-        override fun onDestroy() = emit("destroy", null)
+        override fun onDestroy() {
+            startOver()
+            emit("destroy", null)
+        }
         override fun onLoop(loopCount: Int) = emit("loop", JSONObject().put("loopCount", loopCount))
         override fun onFrame(frame: Float) {
             if (frameEventsEnabled) emit("frame", JSONObject().put("frameNo", frame.toDouble()))
@@ -176,7 +192,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
 
     private fun load(newSource: DotLottieSource) {
         source = newSource
-        loaded = Loaded(if (machineCanStartFirst()) stateMachineId else "", themeId, fit, alignX, alignY)
+        startOver()
         val builder = Config.Builder()
             .source(newSource)
             .autoplay(autoplay)
@@ -186,53 +202,137 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
             .playMode(modeOf(playMode))
             .useFrameInterpolation(useFrameInterpolation)
             .marker(marker)
-            .themeId(themeId)
-            .stateMachineId(loaded.stateMachineId)
             .layout(fit, Pair(alignX, alignY))
+            .themeId(KEEP_THEME)
         player.load(builder.build())
     }
 
+    /** Before a new player loads the file: hides it until it has its theme and state. */
+    private fun startOver() {
+        prepared = false
+        fileDefaults = null
+        fileStateMachineStarted = false
+        player.alpha = 0f
+    }
+
+    private fun readDefaults() {
+        val manifest = player.manifest()
+        fileDefaults = FileDefaults(
+            manifest?.animations.orEmpty().associate { it.id to it.initialTheme.orEmpty() }.filterValues { it.isNotEmpty() },
+            manifest?.initial?.stateMachine.orEmpty(),
+        )
+    }
+
+    /** The theme an animation should have: the one the app set, or else the animation's initial theme. */
+    private fun wantedTheme(animation: String): String = when {
+        themeData != null || themeCleared -> ""
+        themeId.isNotEmpty() -> themeId
+        else -> fileDefaults?.themes?.get(animation).orEmpty()
+    }
+
     /**
-     * Applies what Config cannot carry, once the player exists. The view also rebuilds its player
-     * from the original Config when it is attached to a window again, so options changed since
-     * the load are applied here too.
+     * The state machine the app set, or else the file's initial one. That one does not start when the
+     * app picked an animation itself, or does not want the file to play on its own.
+     */
+    private fun wantedStateMachine(): String = when {
+        stateMachineId.isNotEmpty() -> stateMachineId
+        stateMachineCleared || !autoplay || animationId.isNotEmpty() -> ""
+        else -> fileDefaults?.stateMachine.orEmpty()
+    }
+
+    /**
+     * Applies the options once the player exists. Config cannot carry them all, and the player drops
+     * the theme in it. The view also rebuilds its player from the original Config when it is
+     * attached to a window again, so options changed since the load are applied here too.
      *
-     * A state machine takes over the loop, speed, mode and segment, so nothing here may set them
-     * once it runs. The player starts it before it draws the first frame when it can.
+     * A state machine takes over the loop, speed, mode and segment, so it starts last.
      */
     private fun onPlayerLoaded() {
+        if (prepared) {
+            onAnimationChanged()
+            return
+        }
+        prepared = true
+        readDefaults()
         player.removeStateMachineEventListener(stateMachineListener)
         player.addStateMachineEventListener(stateMachineListener)
-        if (!player.stateMachineStatus().isNullOrEmpty()) {
-            if (machineCanStartFirst() && loaded.stateMachineId == stateMachineId && loaded.themeId == themeId) {
-                if (loaded.fit != fit || loaded.alignX != alignX || loaded.alignY != alignY) {
-                    keepStateSettings()
-                    player.setLayout(fit, Pair(alignX, alignY))
-                }
-                return
-            }
-            if (isStateMachineRunning()) player.stateMachineStop()
-        }
         if (animationId.isNotEmpty() && animationId != player.activeAnimationId) {
             player.loadAnimation(animationId)
         }
         applyPlaybackOptions()
-        val data = themeData
-        if (data != null) {
-            player.setThemeData(data)
-        } else if (themeId.isNotEmpty() && themeId != player.activeThemeId) {
-            player.setTheme(themeId)
-        } else if (themeId.isEmpty() && player.activeThemeId.isNotEmpty()) {
-            player.resetTheme()
-        }
+        applyTheme()
         slots?.let { player.setSlots(it) }
-        if (stateMachineId.isNotEmpty() && player.stateMachineLoad(stateMachineId)) {
+        val machine = wantedStateMachine()
+        if (machine.isNotEmpty() && player.stateMachineLoad(machine)) {
             player.stateMachineStart()
+            fileStateMachineStarted = stateMachineId.isEmpty()
+        }
+        // The player has already drawn a frame without all this. It needs another to take in a theme,
+        // one more when a state machine starts, and puts what it draws on screen a frame later.
+        val themed = themeData != null || slots != null || player.activeThemeId.isNotEmpty()
+        val asOpened = !themed && animationId.isEmpty() && segmentStart < 0 && marker.isEmpty() && playMode == 0
+        if (themed) redrawIfStill()
+        val hidden = when {
+            machine.isNotEmpty() -> 4
+            asOpened -> 0
+            themed && !player.isPlaying -> 6
+            else -> 3
+        }
+        afterFrames(hidden) { if (prepared) player.alpha = 1f }
+    }
+
+    /**
+     * The player takes in a new theme when it draws, but shows it only once the frame number
+     * changes, which it never does when nothing plays. So this goes one frame away and back.
+     */
+    private fun redrawIfStill() {
+        if (player.isPlaying) return
+        afterFrames(3) {
+            if (prepared && !player.isPlaying) {
+                val frame = player.currentFrame
+                player.setFrame(if (frame >= 1f) frame - 1f else frame + 1f)
+                player.setFrame(frame)
+            }
         }
     }
 
-    /** These have to be applied to the loaded file, before a state machine starts. */
-    private fun machineCanStartFirst(): Boolean = animationId.isEmpty() && themeData == null && slots == null
+    private fun afterFrames(count: Int, action: () -> Unit) {
+        if (count == 0) action() else player.postOnAnimation { afterFrames(count - 1, action) }
+    }
+
+    /** The app or a state machine switched to another animation in the file. */
+    private fun onAnimationChanged() {
+        if (isStateMachineRunning()) {
+            applyInitialTheme()
+            return
+        }
+        applyPlaybackOptions()
+        applyTheme()
+        slots?.let { player.setSlots(it) }
+    }
+
+    /** Puts the theme on the current animation that it should have, or takes it off. */
+    private fun applyTheme() {
+        val data = themeData
+        val theme = wantedTheme(player.activeAnimationId)
+        if (data != null) {
+            player.setThemeData(data)
+        } else if (theme.isNotEmpty() && theme != player.activeThemeId) {
+            player.setTheme(theme)
+        } else if (theme.isEmpty() && player.activeThemeId.isNotEmpty()) {
+            player.resetTheme()
+        }
+    }
+
+    /**
+     * A state machine takes the theme off when it switches to another animation. This applies the
+     * initial theme of the new one, unless the state has set a theme itself.
+     */
+    private fun applyInitialTheme() {
+        if (themeId.isNotEmpty() || fileDefaults?.themes.isNullOrEmpty() || player.activeThemeId.isNotEmpty()) return
+        val theme = wantedTheme(player.activeAnimationId)
+        if (theme.isNotEmpty()) player.setTheme(theme)
+    }
 
     private fun applyPlaybackOptions() {
         player.setLoop(loop)
@@ -377,19 +477,25 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     /** Switches to another animation in the same .lottie file. */
     fun loadAnimation(id: String) {
         animationId = id
-        if (player.isLoaded) player.loadAnimation(id)
+        if (!player.isLoaded) return
+        if (fileStateMachineStarted) stateMachineStop()
+        player.loadAnimation(id)
+        // At once, so no frame has the old theme. The load event that follows applies themeData.
+        if (themeData == null) applyTheme()
     }
 
     // endregion
 
     // region Themes
 
-    /** Applies a theme from the .lottie file; an empty id removes the theme. */
+    /** Applies a theme from the .lottie file; an empty id removes the theme, the file's initial one too. */
     fun setTheme(id: String) {
         themeId = id
         themeData = null
+        themeCleared = id.isEmpty()
         if (player.isLoaded) {
             if (id.isEmpty()) player.resetTheme() else player.setTheme(id)
+            redrawIfStill()
         }
     }
 
@@ -397,13 +503,19 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     fun setThemeData(json: String) {
         themeData = json
         themeId = ""
-        if (player.isLoaded) player.setThemeData(json)
+        themeCleared = false
+        if (player.isLoaded) {
+            player.setThemeData(json)
+            redrawIfStill()
+        }
     }
 
     fun resetTheme() {
         themeId = ""
         themeData = null
+        themeCleared = true
         player.resetTheme()
+        redrawIfStill()
     }
 
     // endregion
@@ -452,18 +564,29 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
 
     // region State machines
 
+    /** An empty id stops the state machine, and keeps the file's initial one from starting. */
     fun setStateMachineId(id: String) {
         stateMachineId = id
+        stateMachineCleared = id.isEmpty()
         if (!player.isLoaded) return
         // Stop the old one first: a state machine keeps the options it finds, to put them back later.
         stateMachineStop()
         if (id.isNotEmpty() && player.stateMachineLoad(id)) player.stateMachineStart()
     }
 
-    fun stateMachineLoad(id: String): Boolean = player.stateMachineLoad(id)
-    fun stateMachineLoadData(json: String): Boolean = player.stateMachineLoadData(json)
+    fun stateMachineLoad(id: String): Boolean {
+        fileStateMachineStarted = false
+        return player.stateMachineLoad(id)
+    }
+
+    fun stateMachineLoadData(json: String): Boolean {
+        fileStateMachineStarted = false
+        return player.stateMachineLoadData(json)
+    }
+
     fun stateMachineStart(): Boolean = player.stateMachineStart()
     fun stateMachineStop(): Boolean {
+        fileStateMachineStarted = false
         if (!isStateMachineRunning()) return false
         val stopped = player.stateMachineStop()
         // The options may have changed while it ran.

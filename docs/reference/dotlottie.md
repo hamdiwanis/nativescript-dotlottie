@@ -13,7 +13,7 @@ Set these in XML, in code, or with bindings. A change takes effect at once, incl
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `src` | `string` | | What to play. See [Sources](/guide/sources). |
-| `autoplay` | `boolean` | `true` | Starts playing when the file has loaded. |
+| `autoplay` | `boolean` | `true` | Starts playing when the file has loaded. `false` also keeps the file's initial state machine from starting. |
 | `loop` | `boolean` | `false` | Plays again from the start when it ends. |
 | `loopCount` | `number` | `0` | With `loop`, how many times to loop. `0` loops forever. |
 | `speed` | `number` | `1` | Playback speed, e.g. `0.5` or `2`. |
@@ -21,10 +21,10 @@ Set these in XML, in code, or with bindings. A change takes effect at once, incl
 | `useFrameInterpolation` | `boolean` | `false` | Draws frames between keyframes, for smoother playback. |
 | `segment` | `[number, number]` | | Frames to play, `[start, end]`; `"start,end"` in XML. |
 | `marker` | `string` | | A named marker to play. |
-| `themeId` | `string` | | A theme from the `.lottie` file. |
+| `themeId` | `string` | | A theme from the `.lottie` file. Not set, the animation's `initialTheme` applies. |
 | `themeData` | `string` | | A theme as JSON; wins over `themeId`. |
-| `animationId` | `string` | | Which animation of a multi-animation `.lottie` to show. |
-| `stateMachineId` | `string` | | A state machine to load and start with the file. |
+| `animationId` | `string` | | Which animation of a multi-animation `.lottie` to show. The file's initial state machine doesn't start when it's set. |
+| `stateMachineId` | `string` | | A state machine to load and start with the file. Not set, the file's initial one starts. |
 | `fit` | `Fit` | `contain` | `contain`, `cover`, `fill`, `fit-width`, `fit-height` or `none`. |
 | `align` | `[number, number]` | `[0.5, 0.5]` | Where the animation sits, each `0..1`; `"x,y"` in XML. |
 
@@ -66,7 +66,7 @@ These read the native player directly, so they're synchronous.
 |---|---|
 | `setTheme(themeId: string)` | Applies a theme from the file. Same as setting `themeId`. |
 | `setThemeData(theme: string \| object)` | Applies a theme from its JSON. |
-| `resetTheme()` | Removes the theme. |
+| `resetTheme()` | Removes the theme, the initial one too. |
 
 ### Slots
 

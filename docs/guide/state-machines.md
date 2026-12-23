@@ -11,7 +11,20 @@ Set `stateMachineId` to the ID of a state machine in the file. It's loaded and s
   stateMachineTransition="onTransition" height="120" />
 ```
 
-`manifest.stateMachines` lists the IDs. To start one later, or one from JSON:
+`manifest.stateMachines` lists the IDs.
+
+### The file's initial state machine
+
+A file can name a state machine to start with, as `initial.stateMachine` in its manifest. It starts by itself when you don't set `stateMachineId`. It doesn't start when:
+
+- `autoplay` is `false`. Set `stateMachineId` when you want it to run.
+- `animationId` is set, because then you've picked what to show.
+
+Once it runs, `stateMachineStop()` stops it.
+
+### Start one from code
+
+To start one later, or one from JSON:
 
 ```ts
 player.stateMachineLoad('star-rating');
@@ -26,6 +39,10 @@ player.stateMachineStop();
 ## Playback options
 
 While a state machine runs, its states decide the loop, speed, mode and segment, not the `loop`, `speed`, `playMode`, `segment` and `marker` you set on the view. If you change one of these while it runs, the change lasts until the next state. When you stop it, your options apply again.
+
+## Themes
+
+When a state machine moves to another animation in the file, the player takes the theme off. The new animation gets its [initial theme](/guide/themes#the-file-s-initial-theme), unless you set a theme yourself or its state sets one.
 
 ## Touches
 

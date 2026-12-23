@@ -49,6 +49,31 @@ public class NSCDotLottieView: UIView {
     private var alignY: Float = 0.5
     private var slots: String?
 
+    /// Set when the app asked for no theme or no state machine, so the file's own must not be used.
+    private var themeCleared = false
+    private var stateMachineCleared = false
+
+    /// Whether the state machine that runs is the file's initial one, started without the app asking.
+    private var fileStateMachineStarted = false
+
+    /// What the current file says to start with. The player parses the manifest on every call, so
+    /// this is read once per load, when first needed.
+    private var cachedDefaults: (themes: [String: String], stateMachine: String)?
+
+    /// The animation the theme was last chosen for, to see when a state machine switches.
+    private var shownAnimation = ""
+
+    /// How many of the next frames still have the old theme, and are not shown.
+    private var staleFrames = 0
+
+    /// Whether the options were applied to the current player. Until then nothing is drawn, so the
+    /// first frame already has the theme. The load event also comes on every change of animation.
+    private var prepared = false
+
+    /// Set when a load was reported before the player's own event for it, which must not count twice.
+    /// Starting a state machine drops that event.
+    private var loadReported = false
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
@@ -79,8 +104,9 @@ public class NSCDotLottieView: UIView {
     // advances the player and puts the frame it renders into this view's layer.
 
     /// The player renders at the view's size in pixels, so fit and align apply to the view.
+    /// The first resize waits for the theme, because it is what makes the player draw with it.
     private func resizeRenderer() {
-        guard let animation = animation else { return }
+        guard let animation = animation, prepared else { return }
         let scale = window?.screen.scale ?? UIScreen.main.scale
         let width = Int((bounds.width * scale).rounded())
         let height = Int((bounds.height * scale).rounded())
@@ -106,12 +132,34 @@ public class NSCDotLottieView: UIView {
     }
 
     fileprivate func tick(_ link: CADisplayLink) {
-        guard let animation = animation, renderSize.0 > 0 else { return }
+        guard let animation = animation, prepared, renderSize.0 > 0 else { return }
         let now = link.timestamp
         let milliseconds = lastTick == 0 ? Float(0) : Float((now - lastTick) * 1000)
         lastTick = now
         // tick returns an image only when the frame changed.
-        if let image = animation.tick(milliseconds: milliseconds) {
+        let image = animation.tick(milliseconds: milliseconds)
+        if stateMachineChangedTheme() {
+            staleFrames = 1
+        } else if staleFrames > 0 {
+            staleFrames -= 1
+        } else if let image = image {
+            show(image)
+        }
+    }
+
+    /// The player takes in a new theme when it draws, but shows it only once the frame number
+    /// changes. So the next frame is left out, and when nothing plays, this goes one frame away and back.
+    private func themeDidChange() {
+        guard let animation = animation, prepared, renderSize.0 > 0 else { return }
+        if animation.isPlaying() {
+            staleFrames = 1
+            return
+        }
+        _ = animation.frameImage()
+        let frame = animation.currentFrame()
+        _ = animation.setFrame(frame: frame >= 1 ? frame - 1 : frame + 1)
+        _ = animation.setFrame(frame: frame)
+        if let image = animation.frameImage() {
             show(image)
         }
     }
@@ -194,6 +242,15 @@ public class NSCDotLottieView: UIView {
         }
     }
 
+    fileprivate func playerSentLoad() {
+        if loadReported {
+            loadReported = false
+            return
+        }
+        playerDidLoad()
+        emit("load")
+    }
+
     /// The player does not apply every AnimationConfig field to a .lottie file (loop, for
     /// one, is lost), so every option is set again once it has loaded, as on Android.
     ///
@@ -201,21 +258,94 @@ public class NSCDotLottieView: UIView {
     /// and it goes back to the options it found when it stops.
     fileprivate func playerDidLoad() {
         guard let animation = animation else { return }
+        if prepared {
+            animationDidChange()
+            return
+        }
+        prepared = true
         if !animationId.isEmpty && animation.activeAnimationId() != animationId {
             try? animation.loadAnimationById(animationId)
         }
         applyPlaybackOptions()
-        if let themeData = themeData {
-            _ = animation.setThemeData(themeData)
-        } else if !themeId.isEmpty {
-            _ = animation.setTheme(themeId)
-        }
+        applyTheme()
         if let slots = slots {
             _ = animation.setSlots(slots)
         }
-        if !stateMachineId.isEmpty && animation.stateMachineLoad(id: stateMachineId) {
+        shownAnimation = animation.activeAnimationId()
+        let machine = wantedStateMachine()
+        if !machine.isEmpty && animation.stateMachineLoad(id: machine) {
+            loadReported = false
             _ = animation.stateMachineStart()
+            fileStateMachineStarted = stateMachineId.isEmpty
+            _ = stateMachineChangedTheme()
         }
+        resizeRenderer()
+    }
+
+    /// The app switched to another animation in the file.
+    private func animationDidChange() {
+        guard let animation = animation, !animation.isStateMachineRunning() else { return }
+        applyPlaybackOptions()
+        applyTheme()
+        if let slots = slots {
+            _ = animation.setSlots(slots)
+        }
+    }
+
+    /// Only for a loaded file: before that there is no manifest.
+    private var fileDefaults: (themes: [String: String], stateMachine: String) {
+        if let known = cachedDefaults { return known }
+        let manifest = animation?.manifest()
+        var themes: [String: String] = [:]
+        for item in manifest?.animations ?? [] {
+            if let theme = item.initialTheme, !theme.isEmpty { themes[item.id] = theme }
+        }
+        let defaults = (themes: themes, stateMachine: manifest?.initial?.stateMachine ?? "")
+        cachedDefaults = defaults
+        return defaults
+    }
+
+    /// The theme the current animation should have: the one the app set, or else its initial theme.
+    private func wantedTheme() -> String {
+        if themeData != nil || themeCleared { return "" }
+        if !themeId.isEmpty { return themeId }
+        guard let animation = animation, !fileDefaults.themes.isEmpty else { return "" }
+        return fileDefaults.themes[animation.activeAnimationId()] ?? ""
+    }
+
+    /// The state machine the app set, or else the file's initial one. That one does not start when the
+    /// app picked an animation itself, or does not want the file to play on its own.
+    private func wantedStateMachine() -> String {
+        if !stateMachineId.isEmpty { return stateMachineId }
+        if stateMachineCleared || !autoplay || !animationId.isEmpty { return "" }
+        return fileDefaults.stateMachine
+    }
+
+    /// Puts the theme on the current animation that it should have, or takes it off.
+    private func applyTheme() {
+        guard let animation = animation else { return }
+        let theme = wantedTheme()
+        if let themeData = themeData {
+            _ = animation.setThemeData(themeData)
+        } else if !theme.isEmpty {
+            _ = animation.setTheme(theme)
+        } else if !animation.activeThemeId().isEmpty {
+            _ = animation.resetTheme()
+        }
+    }
+
+    /// A state machine takes the theme off when it switches to another animation. This applies the
+    /// initial theme of the new one, unless the state has set a theme itself. The player sends no
+    /// event for the switch, so this runs on every frame, but only for files with initial themes.
+    private func stateMachineChangedTheme() -> Bool {
+        guard let animation = animation, themeId.isEmpty, !fileDefaults.themes.isEmpty,
+              animation.isStateMachineRunning() else { return false }
+        let current = animation.activeAnimationId()
+        if current == shownAnimation { return false }
+        shownAnimation = current
+        guard animation.activeThemeId().isEmpty else { return false }
+        let theme = wantedTheme()
+        return !theme.isEmpty && animation.setTheme(theme)
     }
 
     private func applyPlaybackOptions() {
@@ -315,12 +445,12 @@ public class NSCDotLottieView: UIView {
         _ = animation.stateMachineSubscribe(machineObserver)
 
         renderSize = (0, 0)
-        resizeRenderer()
         updateDisplayLink()
 
         // Loading from bundle or data happens in the initializer, before we could subscribe,
         // so the load event may already have been missed.
         if animation.isLoaded() {
+            loadReported = true
             playerDidLoad()
             emit("load")
         } else if animation.error() {
@@ -345,6 +475,11 @@ public class NSCDotLottieView: UIView {
         displayLink = nil
         layer.contents = nil
         animation = nil
+        prepared = false
+        staleFrames = 0
+        cachedDefaults = nil
+        loadReported = false
+        fileStateMachineStarted = false
         observer = nil
         stateMachineObserver = nil
     }
@@ -473,24 +608,32 @@ public class NSCDotLottieView: UIView {
     @objc(loadAnimation:)
     public func loadAnimation(_ id: String) {
         animationId = id
-        if let animation = animation, animation.isLoaded() {
-            try? animation.loadAnimationById(id)
+        guard let animation = animation, animation.isLoaded() else { return }
+        if fileStateMachineStarted { _ = stateMachineStop() }
+        try? animation.loadAnimationById(id)
+        // At once, so no frame has the old theme. The load event that follows applies themeData.
+        if themeData == nil {
+            applyTheme()
+            shownAnimation = id
+            themeDidChange()
         }
     }
 
     // MARK: Themes
 
-    /// Applies a theme from the .lottie file; an empty id removes the theme.
+    /// Applies a theme from the .lottie file; an empty id removes the theme, the file's initial one too.
     @objc(setTheme:)
     public func setTheme(_ id: String) {
         themeId = id
         themeData = nil
+        themeCleared = id.isEmpty
         guard let animation = animation, animation.isLoaded() else { return }
         if id.isEmpty {
             _ = animation.resetTheme()
         } else {
             _ = animation.setTheme(id)
         }
+        themeDidChange()
     }
 
     /// Applies a theme from its JSON text, not from the file.
@@ -498,15 +641,19 @@ public class NSCDotLottieView: UIView {
     public func setThemeData(_ json: String) {
         themeData = json
         themeId = ""
+        themeCleared = false
         if let animation = animation, animation.isLoaded() {
             _ = animation.setThemeData(json)
+            themeDidChange()
         }
     }
 
     @objc public func resetTheme() {
         themeId = ""
         themeData = nil
+        themeCleared = true
         _ = animation?.resetTheme()
+        themeDidChange()
     }
 
     // MARK: Slots
@@ -599,9 +746,12 @@ public class NSCDotLottieView: UIView {
 
     // MARK: State machines
 
+    /// An empty id stops the state machine, and keeps the file's initial one from starting.
     @objc(setStateMachineId:)
     public func setStateMachineId(_ id: String) {
         stateMachineId = id
+        stateMachineCleared = id.isEmpty
+        fileStateMachineStarted = false
         guard let animation = animation, animation.isLoaded() else { return }
         // Stop the old one first: a state machine keeps the options it finds, to put them back later.
         if animation.isStateMachineRunning() {
@@ -609,28 +759,33 @@ public class NSCDotLottieView: UIView {
             applyPlaybackOptions()
         }
         if !id.isEmpty && animation.stateMachineLoad(id: id) {
+            loadReported = false
             _ = animation.stateMachineStart()
         }
     }
 
     @objc(stateMachineLoad:)
     public func stateMachineLoad(_ id: String) -> Bool {
-        animation?.stateMachineLoad(id: id) ?? false
+        fileStateMachineStarted = false
+        return animation?.stateMachineLoad(id: id) ?? false
     }
 
     @objc(stateMachineLoadData:)
     public func stateMachineLoadData(_ json: String) -> Bool {
-        animation?.stateMachineLoadData(json) ?? false
+        fileStateMachineStarted = false
+        return animation?.stateMachineLoadData(json) ?? false
     }
 
     @objc public func stateMachineStart() -> Bool {
         guard let animation = animation else { return false }
+        loadReported = false
         let started = animation.stateMachineStart()
         if started { emit("stateMachineStart") }
         return started
     }
 
     @objc public func stateMachineStop() -> Bool {
+        fileStateMachineStarted = false
         guard let animation = animation else { return false }
         let stopped = animation.stateMachineStop()
         if stopped {
@@ -796,10 +951,7 @@ private final class PlayerObserver: Observer {
         self.owner = owner
     }
 
-    func onLoad() {
-        owner?.playerDidLoad()
-        owner?.emit("load")
-    }
+    func onLoad() { owner?.playerSentLoad() }
 
     func onLoadError() { owner?.emit("loadError", ["message": "The animation could not be loaded"]) }
     func onPlay() { owner?.emit("play") }

@@ -112,10 +112,10 @@ In Angular templates, pass events as `$any($event)`. The [framework guide](https
 | `useFrameInterpolation` | `boolean`                     | `false`     | Enables frame interpolation for smoother animations.                     |
 | `segment`               | `[number, number]`            |             | A segment to play, `[startFrame, endFrame]` (`"start,end"` in XML).      |
 | `marker`                | `string`                      |             | A marker to use for playback.                                            |
-| `themeId`               | `string`                      |             | The theme ID from the `.lottie` file to apply.                           |
+| `themeId`               | `string`                      |             | The theme ID from the `.lottie` file to apply. Default: its initial theme. |
 | `themeData`             | `string`                      |             | A theme as JSON text, used instead of `themeId`.                         |
 | `animationId`           | `string`                      |             | Which animation of a multi-animation `.lottie` to show.                  |
-| `stateMachineId`        | `string`                      |             | The ID of the state machine to load and start automatically.            |
+| `stateMachineId`        | `string`                      |             | The ID of the state machine to start automatically. Default: the file's initial one. |
 | `fit`                   | `Fit`                         | `contain`   | `contain`, `cover`, `fill`, `fit-width`, `fit-height` or `none`.         |
 | `align`                 | `[number, number]`            | `[0.5, 0.5]`| Crop anchor, each `0..1` (`"x,y"` in XML).                               |
 
@@ -154,7 +154,7 @@ Read-only, and synchronous (the React Native player returns promises for these):
 | `reload()`                                                 | Loads `src` again with the current properties.   |
 | `setTheme(themeId: string)`                                | Applies a theme to the animation.                |
 | `setThemeData(theme: string \| object)`                    | Applies a theme from its JSON data.              |
-| `resetTheme()`                                             | Removes the active theme.                        |
+| `resetTheme()`                                             | Removes the theme, the initial one too.          |
 | `stateMachineLoad(stateMachineId: string)`                 | Loads a state machine by ID.                     |
 | `stateMachineLoadData(definition: string \| object)`       | Loads a state machine from its JSON definition.  |
 | `stateMachineStart()` / `stateMachineStop()`               | Starts / stops the state machine.                |

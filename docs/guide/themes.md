@@ -29,6 +29,17 @@ player.resetTheme();            // the animation's own values again
 
 A theme set before the file loads is applied as soon as it does.
 
+## The file's initial theme
+
+A file can name an `initialTheme` for each of its animations. It's applied when you set no theme yourself, and again for each animation you switch to:
+
+```ts
+player.themeId = 'earth';       // your theme wins
+player.resetTheme();            // no theme at all, not the initial one either
+```
+
+`resetTheme()` holds until you set a theme, so call it before the file loads if you never want the initial theme.
+
 ## A theme from JSON
 
 `setThemeData()` applies a theme that isn't in the file. It takes the dotLottie theme format, as text or an object: a list of rules, each overriding one [slot](/guide/slots).

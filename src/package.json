@@ -1,6 +1,6 @@
 {
   "name": "nativescript-dotlottie",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "dotLottie and Lottie animations for NativeScript, with themes, slots and state machines. Wraps the official LottieFiles dotlottie-android and dotlottie-ios players.",
   "main": "index",
   "types": "index.d.ts",

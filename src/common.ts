@@ -209,6 +209,8 @@ export abstract class DotLottieBase extends View {
   declare align: [number, number] | string;
 
   private loadScheduled = false;
+  /** Set by resetTheme(), so that a new native view doesn't apply the file's initial theme either. */
+  private themeReset = false;
 
   /** The native wrapper, once the native view exists. */
   protected abstract get player(): NativePlayer | null;
@@ -299,10 +301,15 @@ export abstract class DotLottieBase extends View {
     }
     if (this.themeData) {
       player.setThemeData(this.themeData);
-    } else {
-      player.setTheme(this.themeId ?? '');
+    } else if (this.themeId) {
+      player.setTheme(this.themeId);
+    } else if (this.themeReset) {
+      player.resetTheme();
     }
-    player.setStateMachineId(this.stateMachineId ?? '');
+    // An empty ID would keep the file's initial state machine from starting.
+    if (this.stateMachineId) {
+      player.setStateMachineId(this.stateMachineId);
+    }
     if (this.animationId) {
       player.loadAnimation(this.animationId);
     }
@@ -415,9 +422,11 @@ export abstract class DotLottieBase extends View {
     this.themeData = typeof theme === 'string' ? theme : JSON.stringify(theme);
   }
 
+  /** Removes the theme, the file's initial one too. */
   resetTheme() {
     this.themeId = '';
     this.themeData = '';
+    this.themeReset = true;
     this.player?.resetTheme();
   }
 
@@ -677,6 +686,7 @@ export function applyPropertySetters(cls: { prototype: DotLottieBase }) {
     player(this)?.setUseFrameInterpolation(!!value);
   };
   proto[themeIdProperty.setNative] = function (value: string) {
+    this.themeReset = !value;
     if (!this.themeData) {
       player(this)?.setTheme(value ?? '');
     }
@@ -684,6 +694,7 @@ export function applyPropertySetters(cls: { prototype: DotLottieBase }) {
   proto[themeDataProperty.setNative] = function (value: string) {
     const p = player(this);
     if (value) {
+      this.themeReset = false;
       p?.setThemeData(value);
     } else {
       p?.setTheme(this.themeId ?? '');
