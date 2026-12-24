@@ -70,9 +70,11 @@ public class NSCDotLottieView: UIView {
     /// first frame already has the theme. The load event also comes on every change of animation.
     private var prepared = false
 
-    /// Set when a load was reported before the player's own event for it, which must not count twice.
-    /// Starting a state machine drops that event.
-    private var loadReported = false
+    /// Load events of the player for a load that was already reported. Starting a state machine drops them.
+    private var loadEventsToSkip = 0
+
+    /// The last of play, pause, stop and complete that the app was told.
+    private var reported = ""
 
     public override init(frame: CGRect) {
         super.init(frame: frame)
@@ -243,12 +245,28 @@ public class NSCDotLottieView: UIView {
     }
 
     fileprivate func playerSentLoad() {
-        if loadReported {
-            loadReported = false
+        if loadEventsToSkip > 0 {
+            loadEventsToSkip -= 1
             return
         }
+        reported = ""
         playerDidLoad()
         emit("load")
+    }
+
+    /// keepPlayback makes the player send events that change nothing, and the app is not told those.
+    fileprivate func playbackEvent(_ name: String) {
+        guard let animation = animation else { return }
+        let isNews: Bool
+        switch name {
+        case "play": isNews = animation.isPlaying() && reported != name
+        case "pause": isNews = animation.isPaused() && reported != name
+        case "stop": isNews = animation.isStopped() && (reported == "play" || reported == "pause")
+        default: isNews = true
+        }
+        guard isNews else { return }
+        reported = name
+        emit(name)
     }
 
     /// The player does not apply every AnimationConfig field to a .lottie file (loop, for
@@ -264,7 +282,7 @@ public class NSCDotLottieView: UIView {
         }
         prepared = true
         if !animationId.isEmpty && animation.activeAnimationId() != animationId {
-            try? animation.loadAnimationById(animationId)
+            if (try? animation.loadAnimationById(animationId)) != nil { loadEventsToSkip += 1 }
         }
         applyPlaybackOptions()
         applyTheme()
@@ -274,7 +292,8 @@ public class NSCDotLottieView: UIView {
         shownAnimation = animation.activeAnimationId()
         let machine = wantedStateMachine()
         if !machine.isEmpty && animation.stateMachineLoad(id: machine) {
-            loadReported = false
+            loadEventsToSkip = 0
+            reported = ""
             _ = animation.stateMachineStart()
             fileStateMachineStarted = stateMachineId.isEmpty
             _ = stateMachineChangedTheme()
@@ -349,18 +368,38 @@ public class NSCDotLottieView: UIView {
     }
 
     private func applyPlaybackOptions() {
-        guard let animation = animation else { return }
-        animation.setLoop(loop: loop)
-        animation.setLoopCount(loopCount)
-        animation.setSpeed(speed: speed)
-        animation.setMode(mode: modeOf(playMode))
-        animation.setFrameInterpolation(useFrameInterpolation)
-        animation.setLayout(layout: Layout(fit: layoutFit, alignX: alignX, alignY: alignY))
-        if let segment = segment {
-            animation.setSegments(segments: segment)
+        keepPlayback { animation in
+            animation.setLoop(loop: loop)
+            animation.setLoopCount(loopCount)
+            animation.setSpeed(speed: speed)
+            animation.setMode(mode: modeOf(playMode))
+            animation.setFrameInterpolation(useFrameInterpolation)
+            animation.setLayout(layout: Layout(fit: layoutFit, alignX: alignX, alignY: alignY))
+            if let segment = segment {
+                animation.setSegments(segments: segment)
+            }
+            if !marker.isEmpty {
+                animation.setMarker(marker: marker)
+            }
         }
-        if !marker.isEmpty {
-            animation.setMarker(marker: marker)
+    }
+
+    /// Every setter of the player sends the autoplay option too, and that starts an animation that is
+    /// not playing or pauses one that is. This puts playback back to what it was.
+    private func keepPlayback(_ change: (DotLottieAnimation) -> Void) {
+        guard let animation = animation else { return }
+        let playing = animation.isPlaying()
+        let paused = animation.isPaused()
+        let frame = animation.currentFrame()
+        change(animation)
+        if animation.isPlaying() == playing { return }
+        if playing {
+            _ = animation.play()
+        } else if paused {
+            _ = animation.pause()
+        } else {
+            _ = animation.stop()
+            _ = animation.setFrame(frame: frame)
         }
     }
 
@@ -450,7 +489,7 @@ public class NSCDotLottieView: UIView {
         // Loading from bundle or data happens in the initializer, before we could subscribe,
         // so the load event may already have been missed.
         if animation.isLoaded() {
-            loadReported = true
+            loadEventsToSkip = 1
             playerDidLoad()
             emit("load")
         } else if animation.error() {
@@ -478,7 +517,8 @@ public class NSCDotLottieView: UIView {
         prepared = false
         staleFrames = 0
         cachedDefaults = nil
-        loadReported = false
+        loadEventsToSkip = 0
+        reported = ""
         fileStateMachineStarted = false
         observer = nil
         stateMachineObserver = nil
@@ -540,55 +580,56 @@ public class NSCDotLottieView: UIView {
     @objc(setLoop:)
     public func setLoop(_ value: Bool) {
         loop = value
-        animation?.setLoop(loop: value)
+        keepPlayback { $0.setLoop(loop: value) }
     }
 
     @objc(setLoopCount:)
     public func setLoopCount(_ value: Int) {
         loopCount = max(0, value)
-        animation?.setLoopCount(loopCount)
+        keepPlayback { $0.setLoopCount(loopCount) }
     }
 
     @objc(setSpeed:)
     public func setSpeed(_ value: Float) {
         speed = value
-        animation?.setSpeed(speed: value)
+        keepPlayback { $0.setSpeed(speed: value) }
     }
 
     /// 0 forward, 1 reverse, 2 bounce, 3 reverse bounce.
     @objc(setPlayMode:)
     public func setPlayMode(_ value: Int) {
         playMode = value
-        animation?.setMode(mode: modeOf(value))
+        keepPlayback { $0.setMode(mode: modeOf(value)) }
     }
 
     @objc(setUseFrameInterpolation:)
     public func setUseFrameInterpolation(_ value: Bool) {
         useFrameInterpolation = value
-        animation?.setFrameInterpolation(value)
+        keepPlayback { $0.setFrameInterpolation(value) }
     }
 
     @objc(setSegment::)
     public func setSegment(_ start: Float, _ end: Float) {
         segment = (start, end)
-        animation?.setSegments(segments: (start, end))
+        keepPlayback { $0.setSegments(segments: (start, end)) }
     }
 
     @objc public func resetSegment() {
         segment = nil
-        if let animation = animation, animation.isLoaded() {
-            animation.setSegments(segments: (0, animation.totalFrames()))
-        }
+        guard let animation = animation, animation.isLoaded() else { return }
+        keepPlayback { $0.setSegments(segments: (0, animation.totalFrames())) }
     }
 
     @objc(setMarker:)
     public func setMarker(_ value: String) {
         marker = value
         guard let animation = animation, animation.isLoaded() else { return }
-        if value.isEmpty {
-            animation.setSegments(segments: (0, animation.totalFrames()))
-        } else {
-            animation.setMarker(marker: value)
+        keepPlayback {
+            if value.isEmpty {
+                $0.setSegments(segments: (0, animation.totalFrames()))
+            } else {
+                $0.setMarker(marker: value)
+            }
         }
     }
 
@@ -598,7 +639,7 @@ public class NSCDotLottieView: UIView {
         layoutFit = fitOf(fit)
         alignX = x
         alignY = y
-        animation?.setLayout(layout: Layout(fit: layoutFit, alignX: x, alignY: y))
+        keepPlayback { $0.setLayout(layout: Layout(fit: layoutFit, alignX: x, alignY: y)) }
     }
 
     @objc(setAudioVolume:)
@@ -759,7 +800,8 @@ public class NSCDotLottieView: UIView {
             applyPlaybackOptions()
         }
         if !id.isEmpty && animation.stateMachineLoad(id: id) {
-            loadReported = false
+            loadEventsToSkip = 0
+            reported = ""
             _ = animation.stateMachineStart()
         }
     }
@@ -778,7 +820,8 @@ public class NSCDotLottieView: UIView {
 
     @objc public func stateMachineStart() -> Bool {
         guard let animation = animation else { return false }
-        loadReported = false
+        loadEventsToSkip = 0
+        reported = ""
         let started = animation.stateMachineStart()
         if started { emit("stateMachineStart") }
         return started
@@ -954,10 +997,10 @@ private final class PlayerObserver: Observer {
     func onLoad() { owner?.playerSentLoad() }
 
     func onLoadError() { owner?.emit("loadError", ["message": "The animation could not be loaded"]) }
-    func onPlay() { owner?.emit("play") }
-    func onPause() { owner?.emit("pause") }
-    func onStop() { owner?.emit("stop") }
-    func onComplete() { owner?.emit("complete") }
+    func onPlay() { owner?.playbackEvent("play") }
+    func onPause() { owner?.playbackEvent("pause") }
+    func onStop() { owner?.playbackEvent("stop") }
+    func onComplete() { owner?.playbackEvent("complete") }
     func onLoop(loopCount: UInt32) { owner?.emit("loop", ["loopCount": Int(loopCount)]) }
 
     func onFrame(frameNo: Float) {

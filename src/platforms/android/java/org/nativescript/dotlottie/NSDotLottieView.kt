@@ -14,8 +14,10 @@ import com.lottiefiles.dotlottie.core.util.DotLottieSource
 import com.lottiefiles.dotlottie.core.util.StateMachineEventListener
 import com.lottiefiles.dotlottie.core.widget.DotLottieAnimation
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.CancellationException
 
 /**
  * A thin wrapper around the LottieFiles DotLottieAnimation view for NativeScript.
@@ -91,26 +93,52 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     /** Whether the options were applied to the current player. Its load event also comes on every change of animation. */
     private var prepared = false
 
+    /** Load events of the player for a load that was already reported. */
+    private var loadEventsToSkip = 0
+
+    /** The last of play, pause, stop and complete that the app was told. */
+    private var reported = ""
+
+    private enum class Playback { PLAYING, PAUSED, STOPPED }
+
+    private var playback = Playback.STOPPED
+    private var frame = 0f
+
+    /** Where playback was when the view left its window. The player it gets on its return starts from the beginning. */
+    private var resume: Pair<Playback, Float>? = null
+
+    /** The slots set one by one, to set them again on that player. */
+    private val slotSetters = LinkedHashMap<String, () -> Boolean>()
+
     private val eventListener = object : DotLottieEventListener {
         override fun onLoad() {
+            if (loadEventsToSkip > 0) {
+                loadEventsToSkip--
+                return
+            }
+            reported = ""
             onPlayerLoaded()
             emit("load", null)
         }
         override fun onLoadError(error: Throwable) {
+            // A load that another one replaces, or whose view leaves the window, is cancelled and has not failed.
+            if (error is CancellationException) return
             emit("loadError", JSONObject().put("message", error.message ?: error.toString()))
         }
-        override fun onPlay() = emit("play", null)
-        override fun onPause() = emit("pause", null)
-        override fun onStop() = emit("stop", null)
-        override fun onComplete() = emit("complete", null)
+        override fun onPlay() = onPlaybackEvent("play")
+        override fun onPause() = onPlaybackEvent("pause")
+        override fun onStop() = onPlaybackEvent("stop")
+        override fun onComplete() = onPlaybackEvent("complete")
         override fun onFreeze() = emit("freeze", null)
         override fun onUnFreeze() = emit("unfreeze", null)
         override fun onDestroy() {
+            if (prepared) resume = Pair(playback, frame)
             startOver()
             emit("destroy", null)
         }
         override fun onLoop(loopCount: Int) = emit("loop", JSONObject().put("loopCount", loopCount))
         override fun onFrame(frame: Float) {
+            this@NSDotLottieView.frame = frame
             if (frameEventsEnabled) emit("frame", JSONObject().put("frameNo", frame.toDouble()))
         }
         override fun onRender(frameNo: Float) {
@@ -144,6 +172,20 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     init {
         addView(player, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         player.addEventListener(eventListener)
+    }
+
+    /** keepPlayback makes the player send events that change nothing, and the app is not told those. */
+    private fun onPlaybackEvent(name: String) {
+        notePlayback()
+        val isNews = when (name) {
+            "play" -> playback == Playback.PLAYING && reported != name
+            "pause" -> playback == Playback.PAUSED && reported != name
+            "stop" -> playback == Playback.STOPPED && (reported == "play" || reported == "pause")
+            else -> true
+        }
+        if (!isNews) return
+        reported = name
+        emit(name, null)
     }
 
     private fun emit(name: String, payload: JSONObject?) {
@@ -193,6 +235,8 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     private fun load(newSource: DotLottieSource) {
         source = newSource
         startOver()
+        resume = null
+        slotSetters.clear()
         val builder = Config.Builder()
             .source(newSource)
             .autoplay(autoplay)
@@ -212,6 +256,8 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         prepared = false
         fileDefaults = null
         fileStateMachineStarted = false
+        loadEventsToSkip = 0
+        reported = ""
         player.alpha = 0f
     }
 
@@ -258,19 +304,25 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         player.addStateMachineEventListener(stateMachineListener)
         if (animationId.isNotEmpty() && animationId != player.activeAnimationId) {
             player.loadAnimation(animationId)
+            if (animationId == player.activeAnimationId) loadEventsToSkip++
         }
         applyPlaybackOptions()
         applyTheme()
         slots?.let { player.setSlots(it) }
+        slotSetters.values.forEach { it() }
         val machine = wantedStateMachine()
         if (machine.isNotEmpty() && player.stateMachineLoad(machine)) {
             player.stateMachineStart()
             fileStateMachineStarted = stateMachineId.isEmpty()
         }
+        val resumed = resume
+        resume = null
+        if (resumed != null && !isStateMachineRunning()) continueFrom(resumed.first, resumed.second)
+        notePlayback()
         // The player has already drawn a frame without all this. It needs another to take in a theme,
         // one more when a state machine starts, and puts what it draws on screen a frame later.
-        val themed = themeData != null || slots != null || player.activeThemeId.isNotEmpty()
-        val asOpened = !themed && animationId.isEmpty() && segmentStart < 0 && marker.isEmpty() && playMode == 0
+        val themed = themeData != null || slots != null || slotSetters.isNotEmpty() || player.activeThemeId.isNotEmpty()
+        val asOpened = !themed && resumed == null && animationId.isEmpty() && segmentStart < 0 && marker.isEmpty() && playMode == 0
         if (themed) redrawIfStill()
         val hidden = when {
             machine.isNotEmpty() -> 4
@@ -279,6 +331,23 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
             else -> 3
         }
         afterFrames(hidden) { if (prepared) player.alpha = 1f }
+    }
+
+    private fun notePlayback() {
+        playback = when {
+            player.isPlaying -> Playback.PLAYING
+            player.isPaused -> Playback.PAUSED
+            else -> Playback.STOPPED
+        }
+    }
+
+    private fun continueFrom(state: Playback, frame: Float) {
+        when (state) {
+            Playback.PLAYING -> player.play()
+            Playback.PAUSED -> player.pause()
+            Playback.STOPPED -> player.stop()
+        }
+        player.setFrame(frame)
     }
 
     /**
@@ -303,6 +372,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     /** The app or a state machine switched to another animation in the file. */
     private fun onAnimationChanged() {
         if (isStateMachineRunning()) {
+            slotSetters.clear()
             applyInitialTheme()
             return
         }
@@ -334,7 +404,27 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         if (theme.isNotEmpty()) player.setTheme(theme)
     }
 
-    private fun applyPlaybackOptions() {
+    /**
+     * Every setter of the player sends the autoplay option too, and that starts an animation that is
+     * not playing or pauses one that is. This puts playback back to what it was.
+     */
+    private fun keepPlayback(change: () -> Unit) {
+        val playing = player.isPlaying
+        val paused = player.isPaused
+        val frame = player.currentFrame
+        change()
+        if (player.isPlaying == playing) return
+        when {
+            playing -> player.play()
+            paused -> player.pause()
+            else -> {
+                player.stop()
+                player.setFrame(frame)
+            }
+        }
+    }
+
+    private fun applyPlaybackOptions() = keepPlayback {
         player.setLoop(loop)
         player.setSpeed(speed)
         player.setPlayMode(modeOf(playMode))
@@ -399,63 +489,83 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
 
     // region Playback
 
-    fun play() = player.play()
-    fun pause() = player.pause()
-    fun stop() = player.stop()
-    fun freeze() = player.freeze()
-    fun unfreeze() = player.unFreeze()
+    fun play() {
+        player.play()
+        notePlayback()
+    }
+
+    fun pause() {
+        player.pause()
+        notePlayback()
+    }
+
+    fun stop() {
+        player.stop()
+        notePlayback()
+    }
+
+    fun freeze() {
+        player.freeze()
+        notePlayback()
+    }
+
+    fun unfreeze() {
+        player.unFreeze()
+        notePlayback()
+    }
+
     fun setCurrentFrame(frame: Float) = player.setFrame(frame)
 
     fun setAutoplay(value: Boolean) {
         autoplay = value
     }
 
-    fun setLoop(value: Boolean) {
+    fun setLoop(value: Boolean) = keepPlayback {
         loop = value
         keepStateSettings()
         player.setLoop(value)
     }
 
-    fun setLoopCount(value: Int) {
+    fun setLoopCount(value: Int) = keepPlayback {
         loopCount = value
         keepStateSettings()
         player.setLoopCount(value.coerceAtLeast(0).toUInt())
     }
 
-    fun setSpeed(value: Float) {
+    fun setSpeed(value: Float) = keepPlayback {
         speed = value
         keepStateSettings()
         player.setSpeed(value)
     }
 
     /** 0 forward, 1 reverse, 2 bounce, 3 reverse bounce. */
-    fun setPlayMode(value: Int) {
+    fun setPlayMode(value: Int) = keepPlayback {
         playMode = value
         keepStateSettings()
         player.setPlayMode(modeOf(value))
     }
 
-    fun setUseFrameInterpolation(value: Boolean) {
+    fun setUseFrameInterpolation(value: Boolean) = keepPlayback {
         useFrameInterpolation = value
         keepStateSettings()
         player.setUseFrameInterpolation(value)
     }
 
-    fun setSegment(start: Float, end: Float) {
+    fun setSegment(start: Float, end: Float) = keepPlayback {
         keepStateSettings()
         segmentStart = start
         segmentEnd = end
         player.setSegment(start, end)
     }
 
-    fun resetSegment() {
+    fun resetSegment() = keepPlayback {
         keepStateSettings()
         segmentStart = -1f
         segmentEnd = -1f
         if (player.isLoaded) player.setSegment(0f, player.totalFrames)
     }
 
-    fun setMarker(value: String) {
+    fun setMarker(value: String) = keepPlayback {
         marker = value
         if (player.isLoaded) {
             keepStateSettings()
@@ -464,7 +574,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     }
 
     /** fit: contain, fill, cover, fit-width, fit-height or none; align 0..1 on each axis. */
-    fun setLayout(fitName: String, x: Float, y: Float) {
+    fun setLayout(fitName: String, x: Float, y: Float) = keepPlayback {
         fit = fitOf(fitName)
         alignX = x
         alignY = y
@@ -479,6 +589,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         animationId = id
         if (!player.isLoaded) return
         if (fileStateMachineStarted) stateMachineStop()
+        slotSetters.clear()
         player.loadAnimation(id)
         // At once, so no frame has the old theme. The load event that follows applies themeData.
         if (themeData == null) applyTheme()
@@ -494,6 +605,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         themeData = null
         themeCleared = id.isEmpty()
         if (player.isLoaded) {
+            if (id != player.activeThemeId) slotSetters.clear()
             if (id.isEmpty()) player.resetTheme() else player.setTheme(id)
             redrawIfStill()
         }
@@ -505,6 +617,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         themeId = ""
         themeCleared = false
         if (player.isLoaded) {
+            slotSetters.clear()
             player.setThemeData(json)
             redrawIfStill()
         }
@@ -514,6 +627,7 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
         themeId = ""
         themeData = null
         themeCleared = true
+        slotSetters.clear()
         player.resetTheme()
         redrawIfStill()
     }
@@ -525,31 +639,41 @@ class NSDotLottieView(context: Context) : FrameLayout(context) {
     /** Sets several slots at once from a JSON object keyed by slot id. Kept across reloads. */
     fun setSlots(json: String) {
         slots = json
+        val ids = try { JSONObject(json).keys() } catch (_: JSONException) { null }
+        ids?.forEach { slotSetters.remove(it) }
         player.setSlots(json)
     }
 
-    fun setSlot(id: String, json: String): Boolean = player.setSlot(id, json)
+    private fun keepSlot(id: String, set: () -> Boolean): Boolean {
+        val done = set()
+        if (done) slotSetters[id] = set
+        return done
+    }
+
+    fun setSlot(id: String, json: String): Boolean = keepSlot(id) { player.setSlot(id, json) }
 
     /** r, g, b and a are 0..1. */
     fun setColorSlot(id: String, r: Float, g: Float, b: Float, a: Float): Boolean =
-        player.setColorSlot(id, Color.argb(to255(a), to255(r), to255(g), to255(b)))
+        keepSlot(id) { player.setColorSlot(id, Color.argb(to255(a), to255(r), to255(g), to255(b))) }
 
-    fun setScalarSlot(id: String, value: Float): Boolean = player.setScalarSlot(id, value)
-    fun setTextSlot(id: String, text: String): Boolean = player.setTextSlot(id, text)
-    fun setVectorSlot(id: String, x: Float, y: Float): Boolean = player.setVectorSlot(id, PointF(x, y))
-    fun setPositionSlot(id: String, x: Float, y: Float): Boolean = player.setPositionSlot(id, PointF(x, y))
-    fun setImageSlot(id: String, src: String): Boolean = player.setImageSlotSrc(id, src)
-    fun clearSlot(id: String): Boolean = player.clearSlot(id)
+    fun setScalarSlot(id: String, value: Float): Boolean = keepSlot(id) { player.setScalarSlot(id, value) }
+    fun setTextSlot(id: String, text: String): Boolean = keepSlot(id) { player.setTextSlot(id, text) }
+    fun setVectorSlot(id: String, x: Float, y: Float): Boolean = keepSlot(id) { player.setVectorSlot(id, PointF(x, y)) }
+    fun setPositionSlot(id: String, x: Float, y: Float): Boolean = keepSlot(id) { player.setPositionSlot(id, PointF(x, y)) }
+    fun setImageSlot(id: String, src: String): Boolean = keepSlot(id) { player.setImageSlotSrc(id, src) }
+    fun clearSlot(id: String): Boolean = keepSlot(id) { player.clearSlot(id) }
 
     fun clearSlots(): Boolean {
         slots = null
+        slotSetters.clear()
         return player.clearSlots()
     }
 
-    fun resetSlot(id: String): Boolean = player.resetSlot(id)
+    fun resetSlot(id: String): Boolean = keepSlot(id) { player.resetSlot(id) }
 
     fun resetSlots(): Boolean {
         slots = null
+        slotSetters.clear()
         return player.resetSlots()
     }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Fixes:
+
+- Changing the speed, loop, play mode, segment, marker or layout no longer pauses an animation started with `play()`, and no longer starts a paused one that has `autoplay`.
+- `play()` right after a change of `animationId` works on iOS.
+- `load` is sent once when `src` and `animationId` are set together.
+- Android: when you come back to a page, the animation goes on from where it was, as on iOS. One started with `play()` stood still, and one with `autoplay` began again.
+- Android: slots set one by one, for example with `setColorSlot()`, are still there when you come back to a page.
+- Android: `loadError` is no longer sent for a load that was replaced by another one or whose view was removed.
+
 ## 0.2.0
 
 New, and a change for files that use these settings:

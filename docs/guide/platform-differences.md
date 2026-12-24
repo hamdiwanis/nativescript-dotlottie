@@ -8,6 +8,7 @@ The plugin gives both platforms the same API, but the native players don't do qu
 | `freeze()` / `unfreeze()` | Freezes the clock, sends `freeze` / `unfreeze` | Pauses and plays |
 | Colour slot alpha | Used | Ignored |
 | Initial theme when a state machine moves to another animation | Can appear a frame or two late | There from the first frame |
+| Coming back to a page | The file loads again, so `load` is sent again and a state machine starts over | Nothing is loaded again |
 
 They may close as the native players catch up. If a newer player fixes one, the [Android version can be pinned](/getting-started#install) to try it.
 
